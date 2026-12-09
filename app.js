@@ -204,9 +204,8 @@ function bitsAt(x,y){
  const d=$('dpad').getBoundingClientRect();
  const cx=d.left+d.width/2,cy=d.top+d.height/2,dx=x-cx,dy=y-cy,r=d.width/2;
  if(Math.abs(dx)<r*1.25&&Math.abs(dy)<r*1.25&&Math.hypot(dx,dy)>r*.14){
-  const a=Math.atan2(dy,dx)*180/Math.PI;// 8-way with wide cardinal zones
-  if(a>-67.5&&a<67.5)bits|=BIT.RIGHT;if(a>112.5||a<-112.5)bits|=BIT.LEFT;
-  if(a>22.5&&a<157.5)bits|=BIT.DOWN;if(a<-22.5&&a>-157.5)bits|=BIT.UP;
+  // Four-way: the stronger axis wins, so a slightly off-centre press never adds a second direction.
+  if(Math.abs(dx)>=Math.abs(dy))bits|=dx>0?BIT.RIGHT:BIT.LEFT;else bits|=dy>0?BIT.DOWN:BIT.UP;
   return bits;
  }
  for(const el of document.querySelectorAll('#pad [data-k]')){
@@ -217,7 +216,8 @@ function bitsAt(x,y){
 }
 function refreshTouch(){
  let b=0;for(const v of touchMap.values())b|=v;
- if(b&~touchKeys){haptic();latched|=b&~touchKeys}
+ const nb=b&~touchKeys,DIR=BIT.UP|BIT.DOWN|BIT.LEFT|BIT.RIGHT;
+ if(nb){haptic();if(nb&DIR)latched&=~DIR;latched|=nb}   // a new direction replaces one still latched from a slide
  touchKeys=b;
  const dp=$('dpad');dp.className='ctl'+(b&BIT.UP?' on-u':'')+(b&BIT.DOWN?' on-d':'')+(b&BIT.LEFT?' on-l':'')+(b&BIT.RIGHT?' on-r':'');
  for(const el of document.querySelectorAll('#pad [data-k]'))el.classList.toggle('on',!!(b&BIT[el.dataset.k]));
