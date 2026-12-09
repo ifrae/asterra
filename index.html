@@ -68,7 +68,9 @@ body.keyboard #pad>.ctl:not(#menuBtn){display:none}
 /* HUD widgets (field and rooms) */
 #hud{position:absolute;inset:0;pointer-events:none;display:none;font-size:calc(12px*var(--hs,1))}
 body.hud #hud{display:block}
-#party{position:absolute;left:var(--hl);top:var(--ht);display:flex;gap:4px;padding:4px 6px;border-radius:14px;background:rgba(10,16,30,.42);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+#party{position:absolute;left:var(--hl);top:var(--ht);pointer-events:auto;touch-action:none;display:flex;gap:4px;padding:4px 6px;border-radius:14px;background:rgba(10,16,30,.42);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+#party .slot.lifted{opacity:.3}#party .slot.dropAt{outline:2px solid var(--wMoss,#9dd3d9);outline-offset:1px}
+.dragGhost{position:fixed;z-index:30;pointer-events:none;object-fit:contain;filter:drop-shadow(0 4px 8px rgba(0,0,0,.6));transform:scale(1.25)}
 #party .slot{width:calc(34px*var(--hs,1));display:flex;flex-direction:column;align-items:center;gap:2px}
 #party .slot img{width:calc(28px*var(--hs,1));height:calc(28px*var(--hs,1));object-fit:contain;filter:drop-shadow(0 1px 1px rgba(0,0,0,.5))}
 #party .slot i{display:block;width:88%;height:4px;border-radius:2px;background:rgba(255,255,255,.18);overflow:hidden}

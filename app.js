@@ -102,7 +102,7 @@ function updateHud(){
  $('zone').textContent=h.zoneName;$('task').textContent=h.task;
  $('party').innerHTML=h.party.map((id,i)=>{if(!id)return '<div class="slot empty"></div>';
   const f=h.mx[i]?Math.max(0,h.hp[i])/h.mx[i]:0,c=f>.5?'#76d684':f>.2?'#f0cc5c':'#e0607a';
-  return `<div class="slot${id===h.lead?' lead':''}${h.hp[i]<=0?' out':''}"><img src="icons/${String(id).padStart(3,'0')}.webp" alt="" onerror="this.onerror=null;this.src='art/${String(id).padStart(3,'0')}.webp'"><i><b style="width:${Math.round(f*100)}%;background:${c}"></b></i></div>`}).join('');
+  return `<div data-i="${i}" class="slot${id===h.lead?' lead':''}${h.hp[i]<=0?' out':''}"><img src="icons/${String(id).padStart(3,'0')}.webp" alt="" onerror="this.onerror=null;this.src='art/${String(id).padStart(3,'0')}.webp'"><i><b style="width:${Math.round(f*100)}%;background:${c}"></b></i></div>`}).join('');
 }
 // ---------- battle widgets ----------
 const TYPES=['Drake','Dusk','Earth','Flame','Flow','Frost','Gale','Life','Metal','Plain','Spark','Spirit','Tide','Venom'];
@@ -194,6 +194,29 @@ function artFor(id,shiny,tint){
  if(variants.size>40)variants.clear();variants.set(key,c);return c;
 }
 addEventListener('resize',layout);addEventListener('orientationchange',()=>setTimeout(layout,120));
+
+// ---------- party strip: drag a Terra to a new slot (the first slot leads) ----------
+(function(){
+ const strip=$('party');let drag=null;
+ const slots=()=>[...strip.querySelectorAll('.slot[data-i]')];
+ const targetAt=x=>{const s=slots();let best=0,bd=1e9;s.forEach((el,k)=>{const r=el.getBoundingClientRect(),d=Math.abs(x-(r.left+r.width/2));if(d<bd){bd=d;best=k}});return best};
+ strip.addEventListener('pointerdown',e=>{
+  const el=e.target.closest('.slot[data-i]');if(!el||!lastHud||lastHud.view!==1)return;
+  e.preventDefault();e.stopPropagation();strip.setPointerCapture(e.pointerId);
+  const img=el.querySelector('img'),r=el.getBoundingClientRect(),g=img.cloneNode();g.className='dragGhost';
+  Object.assign(g.style,{width:r.width+'px',height:r.width+'px',left:(e.clientX-r.width/2)+'px',top:(e.clientY-r.width/2)+'px'});document.body.appendChild(g);
+  drag={id:e.pointerId,from:+el.dataset.i,ghost:g,el,size:r.width,moved:false,x0:e.clientX,y0:e.clientY};el.classList.add('lifted');
+ });
+ strip.addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;
+  if(Math.hypot(e.clientX-drag.x0,e.clientY-drag.y0)>6)drag.moved=true;
+  drag.ghost.style.left=(e.clientX-drag.size/2)+'px';drag.ghost.style.top=(e.clientY-drag.size/2)+'px';
+  const k=targetAt(e.clientX);slots().forEach((el,j)=>el.classList.toggle('dropAt',drag.moved&&j===k&&j!==drag.from));
+ });
+ const end=e=>{if(!drag||e.pointerId!==drag.id)return;const d=drag;drag=null;d.ghost.remove();d.el.classList.remove('lifted');
+  slots().forEach(el=>el.classList.remove('dropAt'));
+  if(d.moved&&e.type==='pointerup'){const to=targetAt(e.clientX);if(to!==d.from&&ex&&ex.partyMove(d.from,to)){haptic();hudKey='';toast(to===0?'New lead partner':'Team order saved')}}};
+ strip.addEventListener('pointerup',end);strip.addEventListener('pointercancel',end);
+})();
 
 // ---------- input ----------
 let touchKeys=0,keyKeys=0,padKeys=0,latched=0;// latched: pressed since the last game step, so quick taps are never lost
@@ -364,6 +387,6 @@ if('serviceWorker' in navigator&&location.protocol==='https:'){
  let swap=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!running&&!swap&&navigator.serviceWorker.controller){swap=true;location.reload()}});
 }
 // Console helpers for testing: asterraDebug.wild(id,level) meets a chosen wild Terra.
-window.asterraDebug={wild:(id,lv)=>ex&&ex.testWild(id,lv||10),cards:n=>ex&&ex.testCards(n),hud:()=>readHud(),battle:()=>ex&&readBattle()};
+window.asterraDebug={wild:(id,lv)=>ex&&ex.testWild(id,lv||10),cards:n=>ex&&ex.testCards(n),join:(id,lv)=>ex&&ex.testJoin(id,lv||8),hud:()=>readHud(),battle:()=>ex&&readBattle()};
 boot();
 }
