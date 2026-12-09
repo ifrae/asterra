@@ -134,7 +134,7 @@ function updateBattle(){
     if(o.cost)sub+=`<span class="cost">${'<i></i>'.repeat(o.cost)}</span>`}
    if(b.menu===4&&o.id){cls+=' mon';extra=`<img src="icons/${String(o.id).padStart(3,'0')}.webp" alt="" onerror="this.onerror=null;this.src='art/${String(o.id).padStart(3,'0')}.webp'">`;
     if(o.mul>0)sub+=` <i style="display:inline-block;width:28px;height:4px;border-radius:2px;background:rgba(255,255,255,.18);vertical-align:middle;overflow:hidden"><b style="display:block;height:100%;width:${Math.round(100*o.cost/o.mul)}%;background:${hpCol(o.cost/o.mul)}"></b></i>`}
-   return `<div class="${cls}" data-i="${i}">${extra}<span class="on1">${esc(o.label||'—')}</span>${sub?`<span class="sub">${sub}</span>`:''}</div>`}).join('')+(b.canBack?'<div class="opt back" data-i="-2">Back</div>':'');
+   return `<div class="${cls}" data-i="${i}">${extra}<span class="on1">${esc(o.label||'—')}</span>${sub?`<span class="sub">${sub}</span>`:''}</div>`}).join('');
  }
  for(const el of m.children)el.classList.toggle('sel',+el.dataset.i===b.cursor);
 }
