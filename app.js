@@ -47,7 +47,9 @@ function layout(){
  const hl=Math.max(gl,sl)+10,hr=Math.max(W-(gl+w),sr)+10,ht=Math.max(gt,st)+8;
  const r=document.documentElement.style;r.setProperty('--hl',hl+'px');r.setProperty('--hr',hr+'px');r.setProperty('--ht',ht+'px');
  r.setProperty('--gt',gt+'px');r.setProperty('--gb',(gt+h)+'px');r.setProperty('--gl',Math.max(gl,sl)+'px');r.setProperty('--gr',Math.max(W-(gl+w),sr)+'px');
- r.setProperty('--hs',Math.max(portrait?.62:.8,Math.min(1.25,h/360)));
+ const hs=Math.max(portrait?.62:.8,Math.min(1.25,h/360));r.setProperty('--hs',hs);
+ // Pixel font sizes land on whole device pixels per font pixel (the font is 10 units tall).
+ const fpx=Math.max(Math.ceil(12*dpr/10),Math.round((portrait?15:15*hs)*dpr/10));r.setProperty('--fs',fpx*10/dpr+'px');r.setProperty('--fs2',Math.max(fpx+1,Math.round(20*dpr/10))*10/dpr+'px');
  const k=portrait?1:Math.min(1,Math.max(.72,H/400));
  for(const id of ['dpad','face'])$(id).style.transform=k<1?`scale(${k})`:'';
  $('dpad').style.transformOrigin='left bottom';$('face').style.transformOrigin='right bottom';
@@ -121,6 +123,8 @@ function updateTheme(){
  set('--bg',classic?'#0d1524':hex(8));set('--shell',classic?'#141f33':hex(1));
  set('--ink',classic?'#e8eef6':hex(9));set('--moss',hex(5));set('--petal',classic?'#efb8cc':hex(4));
  set('--accent',classic?'#345678':hex(3));set('--edgeC',classic?'#9dd3d9':hex(12));
+ set('--wPaper',rgb(1,.94));set('--wInk',hex(2));set('--wLeaf',hex(3));set('--wGold',hex(4));set('--wMoss',hex(5));set('--wFaint',hex(6));
+ set('--wEdge',hex(10));set('--wTrough',hex(11));set('--wLeaf2',classic?hex(3):hex(5));
  set('--btn',classic?'rgba(232,238,246,.16)':rgb(1,.62));set('--btnOn',classic?'rgba(239,184,204,.55)':rgb(3,.85));
  set('--line',classic?'rgba(232,238,246,.28)':rgb(12,.75));set('--glow',classic?'transparent':rgb(12,.35));
  set('--chip',classic?'rgba(14,22,40,.78)':rgb(1,.85));set('--chipSel',classic?'rgba(52,86,120,.9)':rgb(3,.92));
