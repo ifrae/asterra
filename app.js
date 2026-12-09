@@ -19,31 +19,98 @@ const canvas=$('screen'),box=$('screenBox'),ctx=canvas.getContext('2d',{alpha:fa
 const small=document.createElement('canvas');small.width=416;small.height=192;const sctx=small.getContext('2d');
 const big=document.createElement('canvas');const bctx=big.getContext('2d');
 let img=null,scaleK=1;
+let gameRect={left:0,top:0,width:416,height:192};
 function layout(){
  const W=innerWidth,H=innerHeight,cs=getComputedStyle(document.documentElement);
  const px=v=>parseFloat(cs.getPropertyValue(v))||0;
  const sl=px('--sl'),sr=px('--sr'),st=px('--st'),sb=px('--sb');
  const portrait=H>W*1.05;
  document.body.classList.toggle('portrait',portrait);document.body.classList.toggle('landscape',!portrait);
- let aw=W-sl-sr,ah=H-st-sb,top=st,left=sl;
- if(portrait&&!prefs.hideTouch){ah=Math.max(120,H-st-sb-300);top=st+Math.max(10,(H-st-sb-300-ah)/2+8)}
- const s=Math.min(aw/416,ah/192);const w=Math.floor(416*s),h=Math.floor(192*s);
- Object.assign(box.style,{left:left+'px',top:top+'px',width:aw+'px',height:ah+'px'});
- canvas.style.width=w+'px';canvas.style.height=h+'px';
+ let aw,ah,top,left,s;
+ if(portrait){aw=W-sl-sr;ah=H-st-sb;top=st;left=sl;
+  if(!prefs.hideTouch){ah=Math.max(120,H-st-sb-300);top=st+Math.max(10,(H-st-sb-300-ah)/2+8)}
+  s=Math.min(aw/416,ah/192);}
+ else{// Landscape fills the whole display, under the notch and the home bar: the
+  // game's side wings are scenery, so trimming a sliver of them is fine.
+  aw=W;ah=H;top=0;left=0;const fit=Math.min(W/416,H/192),cover=Math.max(W/416,H/192);
+  s=cover/fit<=1.12?cover:fit;}
+ const w=Math.round(416*s),h=Math.round(192*s);
+ Object.assign(box.style,{left:left+'px',top:top+'px',width:aw+'px',height:ah+'px',overflow:'hidden'});
+ canvas.style.width=w+'px';canvas.style.height=h+'px';canvas.style.flex='none';canvas.style.borderRadius=portrait?'6px':'0';
  const dpr=Math.min(3,window.devicePixelRatio||1);
  canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);
- scaleK=Math.max(1,Math.ceil(canvas.width/416));big.width=416*scaleK;big.height=192*scaleK;
- bctx.imageSmoothingEnabled=false;ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
- // In landscape the buttons sit over the scenic side wings; shrink them on short screens.
+ scaleK=Math.max(1,Math.ceil(canvas.width/416));big.width=416*scaleK;big.height=192*scaleK;bigO.width=big.width;bigO.height=big.height;
+ bctx.imageSmoothingEnabled=false;boctx.imageSmoothingEnabled=false;ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
+ const gl=left+(aw-w)/2,gt=top+(ah-h)/2;gameRect={left:gl,top:gt,width:w,height:h};
+ // Widgets stay inside both the picture and the safe area.
+ const hl=Math.max(gl,sl)+10,hr=Math.max(W-(gl+w),sr)+10,ht=Math.max(gt,st)+8;
+ const r=document.documentElement.style;r.setProperty('--hl',hl+'px');r.setProperty('--hr',hr+'px');r.setProperty('--ht',ht+'px');
+ r.setProperty('--hs',Math.max(portrait?.62:.8,Math.min(1.25,h/360)));
  const k=portrait?1:Math.min(1,Math.max(.72,H/400));
  for(const id of ['dpad','face'])$(id).style.transform=k<1?`scale(${k})`:'';
  $('dpad').style.transformOrigin='left bottom';$('face').style.transformOrigin='right bottom';
- document.documentElement.style.setProperty('--alpha',portrait?Math.max(.5,prefs.opacity/100):prefs.opacity/100);
+ r.setProperty('--alpha',portrait?Math.max(.5,prefs.opacity/100):prefs.opacity/100);
  document.body.classList.toggle('keyboard',prefs.hideTouch);
  paint();
 }
 // Sharp scaling: nearest-neighbour to a whole multiple, then a smooth fit to the screen.
-function paint(){if(!img)return;sctx.putImageData(img,0,0);bctx.drawImage(small,0,0,big.width,big.height);ctx.drawImage(big,0,0,canvas.width,canvas.height)}
+const smallO=document.createElement('canvas');smallO.width=416;smallO.height=192;const soctx=smallO.getContext('2d');
+const bigO=document.createElement('canvas');const boctx=bigO.getContext('2d');
+let overImg=null;
+function paint(){
+ if(!img)return;sctx.putImageData(img,0,0);bctx.drawImage(small,0,0,big.width,big.height);ctx.drawImage(big,0,0,canvas.width,canvas.height);
+ if(!ex)return;
+ const n=ex.spriteCount();if(!n)return;
+ const sx=canvas.width/416,sy=canvas.height/192,dv=new DataView(mem.buffer,ex.sprites(),n*20);
+ for(let i=0;i<n;i++){const o=i*20,id=dv.getInt16(o,true),x=dv.getInt16(o+2,true),y=dv.getInt16(o+4,true),size=dv.getInt16(o+6,true),
+  mirror=dv.getUint8(o+8),shiny=dv.getUint8(o+9),tint=dv.getUint8(o+10),cl=dv.getInt16(o+12,true),cr=dv.getInt16(o+14,true),ct=dv.getInt16(o+16,true),cb=dv.getInt16(o+18,true);
+  const art=artFor(id,shiny,tint);if(!art)continue;
+  ctx.save();ctx.beginPath();ctx.rect(Math.max(0,cl)*sx,Math.max(0,ct)*sy,(Math.min(416,cr)-Math.max(0,cl))*sx,(Math.min(192,cb)-Math.max(0,ct))*sy);ctx.clip();
+  if(mirror){ctx.translate((x+size)*sx,y*sy);ctx.scale(-1,1);ctx.drawImage(art,0,0,size*sx,size*sy)}
+  else ctx.drawImage(art,x*sx,y*sy,size*sx,size*sy);
+  ctx.restore();}
+ // Anything drawn over a Terra after it (a speech bubble, a particle) goes back on top.
+ if(!overImg||overImg.data.buffer!==mem.buffer)overImg=new ImageData(new Uint8ClampedArray(mem.buffer,ex.overlay(),416*192*4),416,192);
+ soctx.putImageData(overImg,0,0);boctx.clearRect(0,0,bigO.width,bigO.height);boctx.drawImage(smallO,0,0,bigO.width,bigO.height);ctx.drawImage(bigO,0,0,canvas.width,canvas.height);
+}
+
+// ---------- HUD widgets ----------
+const cstr=p=>{if(!p)return '';const u=new Uint8Array(mem.buffer,p,200);let s='';for(let i=0;i<200&&u[i];i++)s+=String.fromCharCode(u[i]);return s};
+function readHud(){
+ if(!ex)return null;const v=new Int32Array(mem.buffer,ex.hud(),33);
+ return {mode:v[0],view:v[1],coins:v[2],lead:v[3],zone:v[4],party:Array.from(v.subarray(6,12)),hp:Array.from(v.subarray(12,18)),mx:Array.from(v.subarray(18,24)),lv:Array.from(v.subarray(24,30)),zoneName:cstr(v[30]),task:cstr(v[31]),action:cstr(v[32])};
+}
+let hudKey='';
+function updateHud(){
+ const h=readHud();if(!h)return;
+ const key=JSON.stringify(h);if(key===hudKey)return;hudKey=key;
+ const show=h.view>0;document.body.classList.toggle('hud',show);
+ $('actA').textContent=show&&h.action?h.action:'';
+ if(!show)return;
+ $('coins').textContent=h.coins.toLocaleString();
+ $('zone').textContent=h.zoneName;$('task').textContent=h.task;
+ $('party').innerHTML=h.party.map((id,i)=>{if(!id)return '<div class="slot empty"></div>';
+  const f=h.mx[i]?Math.max(0,h.hp[i])/h.mx[i]:0,c=f>.5?'#76d684':f>.2?'#f0cc5c':'#e0607a';
+  return `<div class="slot${id===h.lead?' lead':''}${h.hp[i]<=0?' out':''}"><img src="icons/${String(id).padStart(3,'0')}.webp" alt=""><i><b style="width:${Math.round(f*100)}%;background:${c}"></b></i></div>`}).join('');
+}
+// ---------- full-resolution Terra art ----------
+const arts=new Map(),variants=new Map();
+function loadArt(){
+ if(!ex)return;const ready=new Uint8Array(mem.buffer,ex.hiReady(),256);const ids=[];for(let i=1;i<=150;i++)ids.push(i);
+ let next=0;const one=()=>{if(next>=ids.length)return;const id=ids[next++];const im=new Image();im.decoding='async';
+  im.onload=()=>{arts.set(id,im);new Uint8Array(mem.buffer,ex.hiReady(),256)[id]=1;one()};im.onerror=()=>one();im.src='art/'+String(id).padStart(3,'0')+'.webp'};
+ // The partner and the team first, then everything else.
+ const h=readHud();if(h)for(const id of [h.lead,...h.party].reverse())if(id){const k=ids.indexOf(id);if(k>0){ids.splice(k,1);ids.unshift(id)}}
+ for(let i=0;i<6;i++)one();void ready;
+}
+function artFor(id,shiny,tint){
+ const im=arts.get(id);if(!im)return null;if(!shiny&&!tint)return im;
+ const key=id+':'+shiny+':'+tint;let c=variants.get(key);if(c)return c;
+ c=document.createElement('canvas');c.width=im.width;c.height=im.height;const x=c.getContext('2d');x.drawImage(im,0,0);
+ if(shiny){const d=x.getImageData(0,0,c.width,c.height),p=d.data;for(let i=0;i<p.length;i+=4){p[i]=255-p[i];p[i+1]=255-p[i+1];p[i+2]=255-p[i+2]}x.putImageData(d,0,0)}
+ if(tint){x.globalCompositeOperation='source-atop';x.fillStyle=`rgba(255,255,255,${Math.min(1,tint/16)})`;x.fillRect(0,0,c.width,c.height)}
+ if(variants.size>40)variants.clear();variants.set(key,c);return c;
+}
 addEventListener('resize',layout);addEventListener('orientationchange',()=>setTimeout(layout,120));
 
 // ---------- input ----------
@@ -162,7 +229,7 @@ async function boot(){
   const saved=store.get(SAVE_KEY);
   if(saved)try{new Uint8Array(mem.buffer,ex.saveData(),SAVE_BYTES).set(unb64(saved).subarray(0,SAVE_BYTES))}catch(e){}
   keys16=new Uint16Array(mem.buffer,ex.keys(),1);keys16[0]=0x3ff;
-  ex.init();paint();
+  ex.init();paint();loadArt();updateHud();
   setLoad('',1);const t=$('tapStart');t.style.display='block';$('loadText').style.display='none';$('bar').style.display='none';
   const go=()=>{unlockAudio();const l=$('loader');l.style.opacity=0;setTimeout(()=>l.remove(),420);running=true;last=performance.now();requestAnimationFrame(loop)};
   t.addEventListener('click',go,{once:true});
@@ -177,7 +244,7 @@ function loop(now){
  let steps=0;framed=false;
  while(acc>=FRAME&&steps<4){pollPads();keys16[0]=0x3ff&~(touchKeys|keyKeys|padKeys|latched);latched=0;ex.step();pollMailbox();acc-=FRAME;steps++}
  if(steps>=4)acc=0;
- if(framed)paint();
+ if(framed){paint();updateHud()}
 }
 
 // ---------- menu ----------

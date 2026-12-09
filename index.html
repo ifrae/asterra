@@ -23,7 +23,7 @@
  --sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px);--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px)}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden;overscroll-behavior:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none}
-#app{position:fixed;inset:0;padding:var(--st) var(--sr) var(--sb) var(--sl)}
+#app{position:fixed;inset:0}
 #screenBox{position:absolute;display:flex;align-items:center;justify-content:center}
 #screen{display:block;background:#000;border-radius:6px;box-shadow:0 0 0 1px rgba(255,255,255,.06),0 18px 50px rgba(0,0,0,.55)}
 #pad{position:absolute;inset:0;pointer-events:none}
@@ -62,10 +62,30 @@ body.landscape #dpad{left:calc(var(--sl) + 14px);bottom:calc(var(--sb) + 14px)}
 body.landscape #face{right:calc(var(--sr) + 14px);bottom:calc(var(--sb) + 14px)}
 body.landscape #meta{left:50%;transform:translateX(-50%);bottom:calc(var(--sb) + 2px)}
 body.landscape #meta .b{height:24px;width:58px;opacity:.38}
-body.landscape #L{left:calc(var(--sl) + 14px);top:calc(var(--st) + 46px)}
-body.landscape #R{right:calc(var(--sr) + 14px);top:calc(var(--st) + 46px)}
+body.landscape #L{left:calc(var(--sl) + 14px);bottom:calc(var(--sb) + 178px)}
+body.landscape #R{right:calc(var(--sr) + 14px);bottom:calc(var(--sb) + 178px)}
 body.landscape #menuBtn{left:50%;transform:translateX(-50%);top:calc(var(--st) + 2px);width:34px;height:26px;opacity:.35}
 body.keyboard #pad>.ctl:not(#menuBtn){display:none}
+
+/* HUD widgets (field and rooms) */
+#hud{position:absolute;inset:0;pointer-events:none;display:none;font-size:calc(12px*var(--hs,1))}
+body.hud #hud{display:block}
+#party{position:absolute;left:var(--hl);top:var(--ht);display:flex;gap:4px;padding:4px 6px;border-radius:14px;background:rgba(10,16,30,.42);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+#party .slot{width:calc(34px*var(--hs,1));display:flex;flex-direction:column;align-items:center;gap:2px}
+#party .slot img{width:calc(28px*var(--hs,1));height:calc(28px*var(--hs,1));object-fit:contain;filter:drop-shadow(0 1px 1px rgba(0,0,0,.5))}
+#party .slot i{display:block;width:88%;height:4px;border-radius:2px;background:rgba(255,255,255,.18);overflow:hidden}
+#party .slot b{display:block;height:100%;border-radius:2px}
+#party .slot.lead img{filter:drop-shadow(0 0 3px rgba(239,184,204,.9))}
+#party .slot.out img{filter:grayscale(1) brightness(.6)}
+#party .slot.empty{width:calc(10px*var(--hs,1))}
+#party .slot.empty::after{content:"";width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.18);margin-top:calc(11px*var(--hs,1))}
+#purse{position:absolute;right:var(--hr);top:var(--ht);display:flex;align-items:center;gap:6px;padding:4px 10px 4px 6px;border-radius:999px;background:rgba(10,16,30,.5);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);font-weight:700;font-variant-numeric:tabular-nums;color:#fff3d6}
+#purse svg{width:calc(16px*var(--hs,1));height:calc(16px*var(--hs,1))}
+#goal{position:absolute;left:var(--hl);top:calc(var(--ht) + 52px*var(--hs,1));max-width:min(34%,260px);padding:6px 10px;border-radius:12px;background:rgba(10,16,30,.42);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);line-height:1.3}
+#zone{font-size:.82em;color:var(--moss);letter-spacing:.02em}
+#task{color:#f4f7fb;text-wrap:balance}
+#actA{position:absolute;right:0;top:90px;width:64px;text-align:center;font-size:12px;font-weight:700;color:var(--ink);text-shadow:0 1px 2px rgba(0,0,0,.8);pointer-events:none}
+body.portrait #goal{max-width:46%}
 /* overlays */
 .sheet{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(5,9,18,.72);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);z-index:10;padding:calc(var(--st) + 16px) 16px calc(var(--sb) + 16px);user-select:text;-webkit-user-select:text;touch-action:auto}
 .sheet.open{display:flex}
@@ -102,9 +122,14 @@ input[type=range]{width:150px}
 </div>
 <div id="app">
  <div id="screenBox"><canvas id="screen" width="416" height="192" aria-label="Game screen"></canvas></div>
+ <div id="hud" aria-live="polite">
+  <div id="party"></div>
+  <div id="goal"><div id="zone"></div><div id="task"></div></div>
+  <div id="purse"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="#f0be46" stroke="#a86f1c" stroke-width="1.5"/><path d="M8 4.5v7M6 6.2h3a1.2 1.2 0 0 1 0 2.4H7a1.2 1.2 0 0 0 0 2.4h3" stroke="#a86f1c" stroke-width="1.2" fill="none"/></svg><span id="coins">0</span></div>
+ </div>
  <div id="pad">
   <div class="ctl" id="dpad" data-dpad="1"><div class="arm h"></div><div class="arm v"></div><div class="hub"></div><i class="u"></i><i class="d"></i><i class="l"></i><i class="r"></i></div>
-  <div class="ctl" id="face"><div class="b A" data-k="A">A</div><div class="b B" data-k="B">B</div></div>
+  <div class="ctl" id="face"><div class="b A" data-k="A">A</div><div class="b B" data-k="B">B</div><span id="actA"></span></div>
   <div class="ctl" id="meta"><div class="b pill" data-k="SELECT">SELECT</div><div class="b pill" data-k="START">START</div></div>
   <div class="ctl b sh" id="L" data-k="L">L</div>
   <div class="ctl b sh" id="R" data-k="R">R</div>

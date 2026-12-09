@@ -4,9 +4,10 @@ The browser version of Asterra, built from the DS game's own C code compiled to 
 
 Play: https://ifrae.github.io/asterra/
 
-- Landscape: the game fills the screen, with touch controls over the scenery at the sides. Portrait: a handheld-style control deck under the screen.
+- Landscape: the game fills the whole screen, with touch controls over the scenery at the sides. Your team, coins and current objective float as small widgets.
+- Every Terra is drawn from its original artwork at the phone's full resolution. Portrait: a handheld-style control deck under the screen.
 - Keyboard: arrows or WASD move, X/K is A, Z/J is B, Enter is Start, Shift is Select, Q/E are L/R. Controllers work too.
 - Saves stay in this browser. The menu (top button) copies or downloads a backup, and restores a .sav/.dsv from the DS version.
 - Install: in Safari tap Share, then Add to Home Screen. On Android use Install app. It works offline after the first load.
 
-Files: `index.html` and `app.js` (display, touch controls, audio, saves), `game.wasm` (the game with its art and music), `sw.js` (offline cache), `manifest.webmanifest` and icons.
+Files: `index.html` and `app.js` (display, touch controls, audio, saves), `game.wasm` (the game with its art and music), `art/` and `icons/` (full-resolution Terra), `sw.js` (offline cache), `manifest.webmanifest` and icons.
