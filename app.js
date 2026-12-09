@@ -1,7 +1,7 @@
 {
 'use strict';
 const BIT={A:1,B:2,SELECT:4,START:8,RIGHT:16,LEFT:32,UP:64,DOWN:128,R:256,L:512};
-const SAVE_KEY='asterra.save.v1',PREF_KEY='asterra.prefs.v1',SAVE_BYTES=1024;
+const SAVE_KEY='asterra.save.v1',PREF_KEY='asterra.prefs.v1',SAVE_BYTES=4096;
 const $=id=>document.getElementById(id);
 const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v);return true}catch(e){return false}}};
 let prefs={opacity:55,haptic:true,hideTouch:false};
@@ -45,6 +45,7 @@ function layout(){
  // Widgets stay inside both the picture and the safe area.
  const hl=Math.max(gl,sl)+10,hr=Math.max(W-(gl+w),sr)+10,ht=Math.max(gt,st)+8;
  const r=document.documentElement.style;r.setProperty('--hl',hl+'px');r.setProperty('--hr',hr+'px');r.setProperty('--ht',ht+'px');
+ r.setProperty('--gt',gt+'px');r.setProperty('--gb',(gt+h)+'px');r.setProperty('--gl',Math.max(gl,sl)+'px');r.setProperty('--gr',Math.max(W-(gl+w),sr)+'px');
  r.setProperty('--hs',Math.max(portrait?.62:.8,Math.min(1.25,h/360)));
  const k=portrait?1:Math.min(1,Math.max(.72,H/400));
  for(const id of ['dpad','face'])$(id).style.transform=k<1?`scale(${k})`:'';
@@ -93,15 +94,67 @@ function updateHud(){
   const f=h.mx[i]?Math.max(0,h.hp[i])/h.mx[i]:0,c=f>.5?'#76d684':f>.2?'#f0cc5c':'#e0607a';
   return `<div class="slot${id===h.lead?' lead':''}${h.hp[i]<=0?' out':''}"><img src="icons/${String(id).padStart(3,'0')}.webp" alt=""><i><b style="width:${Math.round(f*100)}%;background:${c}"></b></i></div>`}).join('');
 }
+// ---------- battle widgets ----------
+const TYPES=['Drake','Dusk','Earth','Flame','Flow','Frost','Gale','Life','Metal','Plain','Spark','Spirit','Tide','Venom'];
+const TCOL=[[108,78,151],[92,66,111],[146,105,65],[181,72,57],[49,130,132],[88,145,170],[85,125,151],[80,124,66],[101,117,131],[134,115,89],[159,124,43],[135,94,157],[55,107,161],[128,79,132]].map(c=>`rgb(${c})`);
+const MULS={8:'×2',6:'×1.5',4:'×1',2:'×½',1:'×¼'};
+const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const chip=t=>`<span class="tchip" style="background:${TCOL[t]}">${TYPES[t]}</span>`;
+const hpCol=f=>f>.5?'#5fd08a':f>.2?'#f0cc5c':'#ec5f78';
+function readBattle(){
+ const v=new Int32Array(mem.buffer,ex.battle(),70);if(!v[0])return null;
+ const b={menu:v[1],cursor:v[2],count:v[3],canBack:v[4],kind:v[5],foe:v[6],flv:v[7],fhp:v[8],fmax:v[9],known:v[10],t1:v[11],t2:v[12],shiny:v[13],lead:v[14],lv:v[15],hp:v[16],hpMax:v[17],charge:v[18],xp:v[19],phase:v[20],foeCount:v[21],foeIndex:v[22],
+  foeName:cstr(v[24]),leadName:cstr(v[25]),title:cstr(v[26]),log:cstr(v[27]),opts:[]};
+ for(let i=0;i<b.count;i++)b.opts.push({id:v[28+i],type:v[34+i],mul:v[40+i],cost:v[46+i],off:v[52+i],label:cstr(v[58+i]),sub:cstr(v[64+i])});
+ return b;
+}
+let battleKey='',battleMenuKey='';
+function updateBattle(){
+ const b=readBattle();document.body.classList.toggle('battle',!!b);if(!b){battleKey='';return}
+ const key=JSON.stringify(b);if(key===battleKey)return;battleKey=key;
+ $('yName').textContent=b.leadName;$('yLv').textContent='Lv '+b.lv;
+ const yf=b.hpMax?b.hp/b.hpMax:0;Object.assign($('yBar').style,{width:yf*100+'%',background:hpCol(yf)});
+ $('yHp').textContent=`HP ${b.hp}/${b.hpMax}`;$('yChg').innerHTML=[0,1,2].map(i=>`<i class="${i<b.charge?'on':''}"></i>`).join('');$('yXp').style.width=b.xp+'%';
+ $('fTag').textContent=['WILD','KEEPER','COACH','TOWER'][b.kind]||'WILD';
+ $('fName').textContent=(b.shiny?'✦ ':'')+b.foeName;$('fLv').textContent='Lv '+b.flv;
+ const ff=b.fmax?b.fhp/b.fmax:0;Object.assign($('fBar').style,{width:ff*100+'%',background:hpCol(ff)});
+ $('fType').innerHTML=b.known?chip(b.t1)+(b.t2!==b.t1?' '+chip(b.t2):''):'<span class="tchip unk" title="Beat one to learn its type">???</span>';
+ $('fTeam').innerHTML=b.foeCount>1?Array.from({length:b.foeCount},(_,i)=>`<i class="${i>=b.foeIndex?'on':''}"></i>`).join(''):'';
+ const nx=$('fNext');nx.textContent=b.phase===1?'Next: HEAVY hit':b.phase===2?'Next: resting':'Next: quick hit';nx.className='next'+(b.phase===1?' heavy':'');
+ $('bLog').textContent=b.log;
+ const m=$('bMenu'),grid=b.menu===1||b.menu===2||b.menu===4?'g2':'g3';m.className=grid;
+ const mk=JSON.stringify([b.menu,b.opts,b.canBack]);
+ if(mk!==battleMenuKey){battleMenuKey=mk;
+  m.innerHTML=b.opts.map((o,i)=>{
+   if(b.menu===4&&!o.id)return '';
+   let cls='opt'+(o.off?' off':''),extra='',sub=esc(o.sub);
+   if(b.menu===1){extra=`<span class="stripe" style="background:${TCOL[o.type]||'#888'}"></span>`;
+    if(o.mul){cls+=' hasmul';extra+=o.mul<0?'<span class="mul mu">?</span>':`<span class="mul m${o.mul}">${MULS[o.mul]}</span>`}
+    if(o.cost)sub+=`<span class="cost">${'<i></i>'.repeat(o.cost)}</span>`}
+   if(b.menu===4&&o.id){cls+=' mon';extra=`<img src="icons/${String(o.id).padStart(3,'0')}.webp" alt="">`;
+    if(o.mul>0)sub+=` <i style="display:inline-block;width:28px;height:4px;border-radius:2px;background:rgba(255,255,255,.18);vertical-align:middle;overflow:hidden"><b style="display:block;height:100%;width:${Math.round(100*o.cost/o.mul)}%;background:${hpCol(o.cost/o.mul)}"></b></i>`}
+   return `<div class="${cls}" data-i="${i}">${extra}<span class="on1">${esc(o.label||'—')}</span>${sub?`<span class="sub">${sub}</span>`:''}</div>`}).join('')+(b.canBack?'<div class="opt back" data-i="-2">Back</div>':'');
+ }
+ for(const el of m.children)el.classList.toggle('sel',+el.dataset.i===b.cursor);
+}
+$('bMenu').addEventListener('pointerdown',e=>{const el=e.target.closest('.opt');if(!el||!ex)return;e.preventDefault();unlockAudio();haptic();ex.battleTap(+el.dataset.i)});
+
 // ---------- full-resolution Terra art ----------
-const arts=new Map(),variants=new Map();
+const arts=new Map(),variants=new Map(),artPending=new Set();let artQueue=[],artBusy=0;const ART_MAX=300;
+function wantArt(id,front){if(id<1||id>ART_MAX||arts.has(id)||artPending.has(id))return;artPending.add(id);if(front)artQueue.unshift(id);else artQueue.push(id);pumpArt()}
+function pumpArt(){
+ while(artBusy<4&&artQueue.length){const id=artQueue.shift();artBusy++;const im=new Image();im.decoding='async';
+  const done=ok=>{artBusy--;artPending.delete(id);if(ok){arts.set(id,im);new Uint8Array(mem.buffer,ex.hiReady(),512)[id]=1}pumpArt()};
+  im.onload=()=>done(true);im.onerror=()=>done(false);im.src='art/'+String(id).padStart(3,'0')+'.webp'}
+}
+// The partner and the team first, then whatever the game asks for, then everything else when idle.
 function loadArt(){
- if(!ex)return;const ready=new Uint8Array(mem.buffer,ex.hiReady(),256);const ids=[];for(let i=1;i<=150;i++)ids.push(i);
- let next=0;const one=()=>{if(next>=ids.length)return;const id=ids[next++];const im=new Image();im.decoding='async';
-  im.onload=()=>{arts.set(id,im);new Uint8Array(mem.buffer,ex.hiReady(),256)[id]=1;one()};im.onerror=()=>one();im.src='art/'+String(id).padStart(3,'0')+'.webp'};
- // The partner and the team first, then everything else.
- const h=readHud();if(h)for(const id of [h.lead,...h.party].reverse())if(id){const k=ids.indexOf(id);if(k>0){ids.splice(k,1);ids.unshift(id)}}
- for(let i=0;i<6;i++)one();void ready;
+ if(!ex)return;const h=readHud();if(h)for(const id of [h.lead,...h.party])if(id)wantArt(id,false);
+ setTimeout(()=>{for(let i=1;i<=ART_MAX;i++)wantArt(i,false)},6000);
+}
+function checkWants(){
+ const w=new Uint8Array(mem.buffer,ex.hiWant(),512);
+ for(let i=1;i<=ART_MAX;i++)if(w[i]){w[i]=0;wantArt(i,true)}
 }
 function artFor(id,shiny,tint){
  const im=arts.get(id);if(!im)return null;if(!shiny&&!tint)return im;
@@ -220,7 +273,7 @@ function setLoad(t,f){$('loadText').textContent=t;if(f!=null)$('bar').firstEleme
 async function boot(){
  layout();
  try{
-  const WT=8.9e6;
+  const WT=10.7e6;
   const wasm=await fetchBytes('game.wasm',g=>setLoad('Loading the habitats  '+(g/1048576).toFixed(1)+' MB',Math.min(1,g/WT)));
   setLoad('Waking the Weather Bell',1);
   const {instance}=await WebAssembly.instantiate(wasm,{env});
@@ -229,7 +282,7 @@ async function boot(){
   const saved=store.get(SAVE_KEY);
   if(saved)try{new Uint8Array(mem.buffer,ex.saveData(),SAVE_BYTES).set(unb64(saved).subarray(0,SAVE_BYTES))}catch(e){}
   keys16=new Uint16Array(mem.buffer,ex.keys(),1);keys16[0]=0x3ff;
-  ex.init();paint();loadArt();updateHud();
+  ex.init();paint();loadArt();updateHud();updateBattle();
   setLoad('',1);const t=$('tapStart');t.style.display='block';$('loadText').style.display='none';$('bar').style.display='none';
   const go=()=>{unlockAudio();const l=$('loader');l.style.opacity=0;setTimeout(()=>l.remove(),420);running=true;last=performance.now();requestAnimationFrame(loop)};
   t.addEventListener('click',go,{once:true});
@@ -244,7 +297,7 @@ function loop(now){
  let steps=0;framed=false;
  while(acc>=FRAME&&steps<4){pollPads();keys16[0]=0x3ff&~(touchKeys|keyKeys|padKeys|latched);latched=0;ex.step();pollMailbox();acc-=FRAME;steps++}
  if(steps>=4)acc=0;
- if(framed){paint();updateHud()}
+ if(framed){paint();updateHud();updateBattle();checkWants()}
 }
 
 // ---------- menu ----------
@@ -261,12 +314,12 @@ addEventListener('keydown',e=>{if(e.code==='Escape'&&menu.classList.contains('op
 const currentSave=()=>mem?new Uint8Array(mem.buffer,ex.saveData(),SAVE_BYTES).slice():null;
 $('copySave').addEventListener('click',async()=>{const d=currentSave();if(!d)return;const code=b64(d);$('saveCode').value=code;
  try{await navigator.clipboard.writeText(code);toast('Save code copied')}catch(e){$('saveCode').select();toast('Save code is in the box below. Copy it from there')}});
-$('dlSave').addEventListener('click',()=>{const d=currentSave();if(!d)return;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([d.subarray(0,512)]));a.download='Asterra.sav';document.body.appendChild(a);a.click();a.remove();toast('If nothing downloaded, use Copy save code')});
+$('dlSave').addEventListener('click',()=>{const d=currentSave();if(!d)return;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([d]));a.download='Asterra-web.sav';document.body.appendChild(a);a.click();a.remove();toast('If nothing downloaded, use Copy save code')});
 function restore(bytes){
  if(!bytes||bytes.length<256){toast('That does not look like an Asterra save');return}
  const d=new Uint8Array(SAVE_BYTES);d.set(bytes.subarray(0,Math.min(SAVE_BYTES,bytes.length)));
  // DS saves start with the magic number of a slot record; check either slot.
- const ok=[0,256].some(o=>d[o]|d[o+1]|d[o+2]|d[o+3]);
+ const ok=[0,256,1024].some(o=>d[o]|d[o+1]|d[o+2]|d[o+3]);
  if(!ok){toast('No Asterra save found in that file');return}
  store.set(SAVE_KEY,b64(d));toast('Save restored. Restarting');setTimeout(()=>location.reload(),700);
 }
@@ -276,5 +329,7 @@ $('useCode').addEventListener('click',()=>{try{restore(unb64($('saveCode').value
 $('fullscreen').addEventListener('click',()=>{const el=document.documentElement;(el.requestFullscreen||el.webkitRequestFullscreen||(()=>Promise.reject())).call(el).catch(()=>toast('Full screen is not available here. On iPhone, add it to your Home Screen'));closeMenu()});
 
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+// Console helpers for testing: asterraDebug.wild(id,level) meets a chosen wild Terra.
+window.asterraDebug={wild:(id,lv)=>ex&&ex.testWild(id,lv||10),cards:n=>ex&&ex.testCards(n),hud:()=>readHud(),battle:()=>ex&&readBattle()};
 boot();
 }
