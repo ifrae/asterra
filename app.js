@@ -17,6 +17,7 @@ const unb64=s=>{const b=atob(s.replace(/\s+/g,''));const u=new Uint8Array(b.leng
 
 // ---------- layout ----------
 const canvas=$('screen'),box=$('screenBox'),ctx=canvas.getContext('2d',{alpha:false});
+AsterraFX.init(box);
 const small=document.createElement('canvas');small.width=416;small.height=192;const sctx=small.getContext('2d');
 const big=document.createElement('canvas');const bctx=big.getContext('2d');
 let img=null,scaleK=1;
@@ -40,6 +41,7 @@ function layout(){
  canvas.style.width=w+'px';canvas.style.height=h+'px';canvas.style.flex='none';canvas.style.borderRadius=portrait?'6px':'0';
  const dpr=Math.min(3,window.devicePixelRatio||1);
  canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);
+ AsterraFX.place(canvas,(aw-w)/2,(ah-h)/2);
  scaleK=Math.max(1,Math.ceil(canvas.width/416));big.width=416*scaleK;big.height=192*scaleK;bigO.width=big.width;bigO.height=big.height;
  bctx.imageSmoothingEnabled=false;boctx.imageSmoothingEnabled=false;ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
  const gl=left+(aw-w)/2,gt=top+(ah-h)/2;gameRect={left:gl,top:gt,width:w,height:h};
@@ -62,6 +64,7 @@ const smallO=document.createElement('canvas');smallO.width=416;smallO.height=192
 const bigO=document.createElement('canvas');const boctx=bigO.getContext('2d');
 let overImg=null;
 function paint(){
+ AsterraFX.changed();
  if(!img)return;sctx.putImageData(img,0,0);bctx.drawImage(small,0,0,big.width,big.height);ctx.drawImage(big,0,0,canvas.width,canvas.height);
  if(!ex)return;
  const n=ex.spriteCount();if(!n)return;
@@ -82,11 +85,15 @@ function paint(){
 const cstr=p=>{if(!p)return '';const u=new Uint8Array(mem.buffer,p,200);let s='';for(let i=0;i<200&&u[i];i++)s+=String.fromCharCode(u[i]);return s};
 function readHud(){
  if(!ex)return null;const v=new Int32Array(mem.buffer,ex.hud(),33);
- return {mode:v[0],view:v[1],coins:v[2],lead:v[3],zone:v[4],party:Array.from(v.subarray(6,12)),hp:Array.from(v.subarray(12,18)),mx:Array.from(v.subarray(18,24)),lv:Array.from(v.subarray(24,30)),zoneName:cstr(v[30]),task:cstr(v[31]),action:cstr(v[32])};
+ return {fx:new Int32Array(mem.buffer,ex.hud()+33*4,1)[0],mode:v[0],view:v[1],coins:v[2],lead:v[3],zone:v[4],party:Array.from(v.subarray(6,12)),hp:Array.from(v.subarray(12,18)),mx:Array.from(v.subarray(18,24)),lv:Array.from(v.subarray(24,30)),zoneName:cstr(v[30]),task:cstr(v[31]),action:cstr(v[32])};
 }
 let hudKey='';
+let lastHud=null;
+function fxScene(){const h=lastHud;if(!h||!h.fx)return null;
+ const kind=document.body.classList.contains('battle')?'battle':h.view===1?'field':h.view===2?'room':h.mode===0?'title':null;
+ const z=window.fxZone!=null?window.fxZone:h.zone;return kind?{zone:z,kind,level:h.fx}:null}
 function updateHud(){
- const h=readHud();if(!h)return;
+ const h=readHud();if(!h)return;lastHud=h;
  const key=JSON.stringify(h);if(key===hudKey)return;hudKey=key;
  const show=h.view>0;document.body.classList.toggle('hud',show);
  $('actA').textContent=show&&h.action?h.action:'';
@@ -320,6 +327,7 @@ function loop(now){
  while(acc>=FRAME&&steps<4){pollPads();keys16[0]=0x3ff&~(touchKeys|keyKeys|padKeys|latched);latched=0;ex.step();pollMailbox();acc-=FRAME;steps++}
  if(steps>=4)acc=0;
  if(framed){paint();updateTheme();updateHud();updateBattle();checkWants()}
+ AsterraFX.frame(canvas,fxScene());
 }
 
 // ---------- menu ----------
