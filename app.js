@@ -1,0 +1,213 @@
+{
+'use strict';
+const BIT={A:1,B:2,SELECT:4,START:8,RIGHT:16,LEFT:32,UP:64,DOWN:128,R:256,L:512};
+const SAVE_KEY='asterra.save.v1',PREF_KEY='asterra.prefs.v1',SAVE_BYTES=1024;
+const $=id=>document.getElementById(id);
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v);return true}catch(e){return false}}};
+let prefs={opacity:55,haptic:true,hideTouch:false};
+// Computers with a mouse and no touch screen start with the touch buttons hidden.
+if(!('ontouchstart' in window)&&matchMedia('(pointer:fine)').matches)prefs.hideTouch=true;
+try{Object.assign(prefs,JSON.parse(store.get(PREF_KEY)||'{}'))}catch(e){}
+const savePrefs=()=>store.set(PREF_KEY,JSON.stringify(prefs));
+
+function toast(t){const e=$('toast');e.textContent=t;e.classList.add('show');clearTimeout(toast.h);toast.h=setTimeout(()=>e.classList.remove('show'),2200)}
+const b64=u8=>{let s='';for(let i=0;i<u8.length;i++)s+=String.fromCharCode(u8[i]);return btoa(s)};
+const unb64=s=>{const b=atob(s.replace(/\s+/g,''));const u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u};
+
+// ---------- layout ----------
+const canvas=$('screen'),box=$('screenBox'),ctx=canvas.getContext('2d',{alpha:false});
+const small=document.createElement('canvas');small.width=416;small.height=192;const sctx=small.getContext('2d');
+const big=document.createElement('canvas');const bctx=big.getContext('2d');
+let img=null,scaleK=1;
+function layout(){
+ const W=innerWidth,H=innerHeight,cs=getComputedStyle(document.documentElement);
+ const px=v=>parseFloat(cs.getPropertyValue(v))||0;
+ const sl=px('--sl'),sr=px('--sr'),st=px('--st'),sb=px('--sb');
+ const portrait=H>W*1.05;
+ document.body.classList.toggle('portrait',portrait);document.body.classList.toggle('landscape',!portrait);
+ let aw=W-sl-sr,ah=H-st-sb,top=st,left=sl;
+ if(portrait&&!prefs.hideTouch){ah=Math.max(120,H-st-sb-300);top=st+Math.max(10,(H-st-sb-300-ah)/2+8)}
+ const s=Math.min(aw/416,ah/192);const w=Math.floor(416*s),h=Math.floor(192*s);
+ Object.assign(box.style,{left:left+'px',top:top+'px',width:aw+'px',height:ah+'px'});
+ canvas.style.width=w+'px';canvas.style.height=h+'px';
+ const dpr=Math.min(3,window.devicePixelRatio||1);
+ canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);
+ scaleK=Math.max(1,Math.ceil(canvas.width/416));big.width=416*scaleK;big.height=192*scaleK;
+ bctx.imageSmoothingEnabled=false;ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
+ // In landscape the buttons sit over the scenic side wings; shrink them on short screens.
+ const k=portrait?1:Math.min(1,Math.max(.72,H/400));
+ for(const id of ['dpad','face'])$(id).style.transform=k<1?`scale(${k})`:'';
+ $('dpad').style.transformOrigin='left bottom';$('face').style.transformOrigin='right bottom';
+ document.documentElement.style.setProperty('--alpha',portrait?Math.max(.5,prefs.opacity/100):prefs.opacity/100);
+ document.body.classList.toggle('keyboard',prefs.hideTouch);
+ paint();
+}
+// Sharp scaling: nearest-neighbour to a whole multiple, then a smooth fit to the screen.
+function paint(){if(!img)return;sctx.putImageData(img,0,0);bctx.drawImage(small,0,0,big.width,big.height);ctx.drawImage(big,0,0,canvas.width,canvas.height)}
+addEventListener('resize',layout);addEventListener('orientationchange',()=>setTimeout(layout,120));
+
+// ---------- input ----------
+let touchKeys=0,keyKeys=0,padKeys=0,latched=0;// latched: pressed since the last game step, so quick taps are never lost
+const touchMap=new Map();// pointerId -> bits
+function haptic(){if(prefs.haptic&&navigator.vibrate)try{navigator.vibrate(8)}catch(e){}}
+function bitsAt(x,y){
+ let bits=0;
+ const d=$('dpad').getBoundingClientRect();
+ const cx=d.left+d.width/2,cy=d.top+d.height/2,dx=x-cx,dy=y-cy,r=d.width/2;
+ if(Math.abs(dx)<r*1.25&&Math.abs(dy)<r*1.25&&Math.hypot(dx,dy)>r*.14){
+  const a=Math.atan2(dy,dx)*180/Math.PI;// 8-way with wide cardinal zones
+  if(a>-67.5&&a<67.5)bits|=BIT.RIGHT;if(a>112.5||a<-112.5)bits|=BIT.LEFT;
+  if(a>22.5&&a<157.5)bits|=BIT.DOWN;if(a<-22.5&&a>-157.5)bits|=BIT.UP;
+  return bits;
+ }
+ for(const el of document.querySelectorAll('#pad [data-k]')){
+  const q=el.getBoundingClientRect(),m=10;
+  if(x>=q.left-m&&x<=q.right+m&&y>=q.top-m&&y<=q.bottom+m)bits|=BIT[el.dataset.k];
+ }
+ return bits;
+}
+function refreshTouch(){
+ let b=0;for(const v of touchMap.values())b|=v;
+ if(b&~touchKeys){haptic();latched|=b&~touchKeys}
+ touchKeys=b;
+ const dp=$('dpad');dp.className='ctl'+(b&BIT.UP?' on-u':'')+(b&BIT.DOWN?' on-d':'')+(b&BIT.LEFT?' on-l':'')+(b&BIT.RIGHT?' on-r':'');
+ for(const el of document.querySelectorAll('#pad [data-k]'))el.classList.toggle('on',!!(b&BIT[el.dataset.k]));
+}
+const pad=$('pad');
+pad.addEventListener('pointerdown',e=>{if(e.target.closest('#menuBtn'))return;e.preventDefault();unlockAudio();touchMap.set(e.pointerId,bitsAt(e.clientX,e.clientY));refreshTouch()},{passive:false});
+addEventListener('pointermove',e=>{if(!touchMap.has(e.pointerId))return;touchMap.set(e.pointerId,bitsAt(e.clientX,e.clientY));refreshTouch()});
+for(const t of ['pointerup','pointercancel'])addEventListener(t,e=>{if(touchMap.delete(e.pointerId))refreshTouch()});
+addEventListener('contextmenu',e=>e.preventDefault());
+document.addEventListener('gesturestart',e=>e.preventDefault());
+const KEYS={ArrowUp:'UP',ArrowDown:'DOWN',ArrowLeft:'LEFT',ArrowRight:'RIGHT',KeyW:'UP',KeyS:'DOWN',KeyA:'LEFT',KeyD:'RIGHT',KeyX:'A',KeyK:'A',Space:'A',KeyZ:'B',KeyJ:'B',Escape:'B',Enter:'START',ShiftLeft:'SELECT',ShiftRight:'SELECT',Backspace:'SELECT',KeyQ:'L',KeyE:'R'};
+addEventListener('keydown',e=>{if($('menu').classList.contains('open'))return;const k=KEYS[e.code];if(!k)return;e.preventDefault();unlockAudio();keyKeys|=BIT[k];latched|=BIT[k]});
+addEventListener('keyup',e=>{const k=KEYS[e.code];if(k)keyKeys&=~BIT[k]});
+addEventListener('blur',()=>{keyKeys=0;touchMap.clear();refreshTouch()});
+function pollPads(){
+ padKeys=0;if(!navigator.getGamepads)return;
+ for(const g of navigator.getGamepads()){if(!g)continue;const p=i=>g.buttons[i]&&g.buttons[i].pressed;
+  if(p(0))padKeys|=BIT.A;if(p(1))padKeys|=BIT.B;if(p(2))padKeys|=BIT.B;if(p(3))padKeys|=BIT.A;
+  if(p(8))padKeys|=BIT.SELECT;if(p(9))padKeys|=BIT.START;if(p(4)||p(6))padKeys|=BIT.L;if(p(5)||p(7))padKeys|=BIT.R;
+  if(p(12)||g.axes[1]<-.5)padKeys|=BIT.UP;if(p(13)||g.axes[1]>.5)padKeys|=BIT.DOWN;if(p(14)||g.axes[0]<-.5)padKeys|=BIT.LEFT;if(p(15)||g.axes[0]>.5)padKeys|=BIT.RIGHT;}
+ if(padKeys)unlockAudio();
+}
+
+// ---------- audio (the DS sound channel: looping IMA-ADPCM at 16380 Hz) ----------
+let actx=null,master=null,song=null,songKey='';
+const IDX=[-1,-1,-1,-1,2,4,6,8],STEP=[7,8,9,10,11,12,13,14,16,17,19,21,23,25,28,31,34,37,41,45,50,55,60,66,73,80,88,97,107,118,130,143,157,173,190,209,230,253,279,307,337,371,408,449,494,544,598,658,724,796,876,963,1060,1166,1282,1411,1552,1707,1878,2066,2272,2499,2749,3024,3327,3660,4026,4428,4871,5358,5894,6484,7132,7845,8630,9493,10442,11487,12635,13899,15289,16818,18500,20350,22385,24623,27086,29794,32767];
+const songCache=new Map();
+function decode(bytes){
+ let pred=(bytes[0]|bytes[1]<<8)<<16>>16,idx=Math.min(88,bytes[2]);
+ const n=(bytes.length-4)*2,out=new Float32Array(n);
+ for(let i=0;i<n;i++){
+  const nib=(bytes[4+(i>>1)]>>((i&1)*4))&15,st=STEP[idx];
+  let diff=st>>3;if(nib&1)diff+=st>>2;if(nib&2)diff+=st>>1;if(nib&4)diff+=st;
+  pred+=nib&8?-diff:diff;if(pred>32767)pred=32767;else if(pred<-32767)pred=-32767;
+  idx+=IDX[nib&7];if(idx<0)idx=0;else if(idx>88)idx=88;
+  out[i]=pred/32768;
+ }
+ return out;
+}
+function unlockAudio(){
+ if(!actx){try{actx=new (window.AudioContext||window.webkitAudioContext)();master=actx.createGain();master.gain.value=.85;master.connect(actx.destination)}catch(e){return}}
+ if(actx.state!=='running')actx.resume().catch(()=>{});
+}
+function stopSong(){if(song){const s=song;song=null;try{s.g.gain.setTargetAtTime(0,actx.currentTime,.05);s.src.stop(actx.currentTime+.3)}catch(e){}}}
+function playSong(addr,len,vol){
+ if(!actx)return;
+ const key=addr+':'+len;let data=songCache.get(key);
+ if(!data){data=decode(new Uint8Array(mem.buffer,addr,len));songCache.set(key,data)}
+ const rate=33513982/2/1023,buf=actx.createBuffer(1,data.length,rate);buf.copyToChannel?buf.copyToChannel(data,0):buf.getChannelData(0).set(data);
+ const src=actx.createBufferSource();src.buffer=buf;src.loop=true;
+ const g=actx.createGain();g.gain.value=0;g.gain.setTargetAtTime(vol,actx.currentTime,.03);src.connect(g);g.connect(master);src.start();
+ song={src,g};
+}
+let boxReq=-1,pending=null;
+function pollMailbox(){
+ const box=new Uint32Array(mem.buffer,ex.mailbox(),6);
+ if(box[2]!==boxReq){boxReq=box[2];box[5]=box[2];
+  if(!box[0]){stopSong();songKey='';pending=null}
+  else{const k=box[0]+':'+box[1];if(k!==songKey){songKey=k;pending={addr:box[0],len:(box[1]+1)*4,vol:(box[3]&127)/127}}}}
+ if(pending&&actx&&actx.state==='running'){stopSong();playSong(pending.addr,pending.len,pending.vol*.9);pending=null}
+}
+document.addEventListener('visibilitychange',()=>{if(!actx)return;if(document.hidden)actx.suspend().catch(()=>{});else actx.resume().catch(()=>{})});
+
+// ---------- game ----------
+let ex=null,mem=null,keys16=null,running=false;
+const startTime=performance.now();
+const env={
+ ticks:()=>(Math.floor((performance.now()-startTime)*32.728)>>>0),
+ frame:p=>{if(!img||img.data.buffer!==mem.buffer)img=new ImageData(new Uint8ClampedArray(mem.buffer,p,416*192*4),416,192);framed=true},
+ persist:(p,n)=>{const d=new Uint8Array(mem.buffer,p,SAVE_BYTES);if(!store.set(SAVE_KEY,b64(d)))toast('Could not store the save on this device')}
+};
+let framed=false;
+async function fetchBytes(url,onProgress){
+ const r=await fetch(url);if(!r.ok)throw new Error(url+' '+r.status);
+ const total=+r.headers.get('content-length')||0;
+ if(!r.body||!r.body.getReader)return new Uint8Array(await r.arrayBuffer());
+ const rd=r.body.getReader(),parts=[];let got=0;
+ for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;onProgress(got,total)}
+ const out=new Uint8Array(got);let o=0;for(const p of parts){out.set(p,o);o+=p.length}return out;
+}
+function setLoad(t,f){$('loadText').textContent=t;if(f!=null)$('bar').firstElementChild.style.width=Math.round(f*100)+'%'}
+async function boot(){
+ layout();
+ try{
+  const WT=8.9e6;
+  const wasm=await fetchBytes('game.wasm',g=>setLoad('Loading the habitats  '+(g/1048576).toFixed(1)+' MB',Math.min(1,g/WT)));
+  setLoad('Waking the Weather Bell',1);
+  const {instance}=await WebAssembly.instantiate(wasm,{env});
+  ex=instance.exports;mem=ex.memory;
+  const need=0x06900000;if(mem.buffer.byteLength<need)mem.grow(Math.ceil((need-mem.buffer.byteLength)/65536));
+  const saved=store.get(SAVE_KEY);
+  if(saved)try{new Uint8Array(mem.buffer,ex.saveData(),SAVE_BYTES).set(unb64(saved).subarray(0,SAVE_BYTES))}catch(e){}
+  keys16=new Uint16Array(mem.buffer,ex.keys(),1);keys16[0]=0x3ff;
+  ex.init();paint();
+  setLoad('',1);const t=$('tapStart');t.style.display='block';$('loadText').style.display='none';$('bar').style.display='none';
+  const go=()=>{unlockAudio();const l=$('loader');l.style.opacity=0;setTimeout(()=>l.remove(),420);running=true;last=performance.now();requestAnimationFrame(loop)};
+  t.addEventListener('click',go,{once:true});
+  addEventListener('keydown',function k(e){if(e.code==='Enter'||e.code==='Space'){removeEventListener('keydown',k);if(!running)go()}});
+ }catch(e){console.error(e);setLoad('The game could not start here: '+(e.message||e)+'. Try reloading, or a newer browser.',0)}
+}
+let last=0,acc=0;const FRAME=1000/59.83;
+function loop(now){
+ requestAnimationFrame(loop);
+ if(!running||document.hidden||$('menu').classList.contains('open')){last=now;return}
+ acc+=Math.min(100,now-last);last=now;
+ let steps=0;framed=false;
+ while(acc>=FRAME&&steps<4){pollPads();keys16[0]=0x3ff&~(touchKeys|keyKeys|padKeys|latched);latched=0;ex.step();pollMailbox();acc-=FRAME;steps++}
+ if(steps>=4)acc=0;
+ if(framed)paint();
+}
+
+// ---------- menu ----------
+const menu=$('menu');
+function openMenu(){menu.classList.add('open');$('opacity').value=prefs.opacity;$('haptic').checked=prefs.haptic;$('hideTouch').checked=prefs.hideTouch;touchMap.clear();refreshTouch()}
+function closeMenu(){menu.classList.remove('open');last=performance.now()}
+$('menuBtn').addEventListener('click',openMenu);$('menuBtn').addEventListener('pointerdown',e=>e.stopPropagation());
+$('resume').addEventListener('click',closeMenu);
+menu.addEventListener('click',e=>{if(e.target===menu)closeMenu()});
+$('opacity').addEventListener('input',e=>{prefs.opacity=+e.target.value;savePrefs();layout()});
+$('haptic').addEventListener('change',e=>{prefs.haptic=e.target.checked;savePrefs()});
+$('hideTouch').addEventListener('change',e=>{prefs.hideTouch=e.target.checked;savePrefs();layout()});
+addEventListener('keydown',e=>{if(e.code==='Escape'&&menu.classList.contains('open'))closeMenu();else if(e.code==='KeyM'&&running)openMenu()});
+const currentSave=()=>mem?new Uint8Array(mem.buffer,ex.saveData(),SAVE_BYTES).slice():null;
+$('copySave').addEventListener('click',async()=>{const d=currentSave();if(!d)return;const code=b64(d);$('saveCode').value=code;
+ try{await navigator.clipboard.writeText(code);toast('Save code copied')}catch(e){$('saveCode').select();toast('Save code is in the box below. Copy it from there')}});
+$('dlSave').addEventListener('click',()=>{const d=currentSave();if(!d)return;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([d.subarray(0,512)]));a.download='Asterra.sav';document.body.appendChild(a);a.click();a.remove();toast('If nothing downloaded, use Copy save code')});
+function restore(bytes){
+ if(!bytes||bytes.length<256){toast('That does not look like an Asterra save');return}
+ const d=new Uint8Array(SAVE_BYTES);d.set(bytes.subarray(0,Math.min(SAVE_BYTES,bytes.length)));
+ // DS saves start with the magic number of a slot record; check either slot.
+ const ok=[0,256].some(o=>d[o]|d[o+1]|d[o+2]|d[o+3]);
+ if(!ok){toast('No Asterra save found in that file');return}
+ store.set(SAVE_KEY,b64(d));toast('Save restored. Restarting');setTimeout(()=>location.reload(),700);
+}
+$('pickSave').addEventListener('click',()=>$('saveFile').click());
+$('saveFile').addEventListener('change',async e=>{const f=e.target.files[0];if(f)restore(new Uint8Array(await f.arrayBuffer()))});
+$('useCode').addEventListener('click',()=>{try{restore(unb64($('saveCode').value.trim()))}catch(e){toast('That save code is not complete')}});
+$('fullscreen').addEventListener('click',()=>{const el=document.documentElement;(el.requestFullscreen||el.webkitRequestFullscreen||(()=>Promise.reject())).call(el).catch(()=>toast('Full screen is not available here. On iPhone, add it to your Home Screen'));closeMenu()});
+
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+boot();
+}

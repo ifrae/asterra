@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Asterra</title>
+<meta name="claude:search" content="Asterra: The Borrowed Sky, a creature-collecting adventure game that runs in the browser with touch controls. Walk wide habitats, befriend Terra on blank cards, battle relay keepers and evolve your team. A handheld-style game screen with an on-screen D-pad and buttons.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0d1524">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Asterra">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<style>
+/* VOICE: a quiet handheld at night, the game is the only bright thing.
+   IDEA: a pocket console shell around the 416x192 diorama screen.
+   PICTURE: the live game screen, edge to edge.
+   COLOUR and TYPE: deep night blue #0d1524 shell, moss #9dd3d9 and petal #efb8cc accents, system UI font.
+   LAYOUT: landscape = screen fills, controls float over the scenic side wings; portrait = screen on top, control deck below. */
+:root{--bg:#0d1524;--shell:#141f33;--ink:#e8eef6;--moss:#9dd3d9;--petal:#efb8cc;--btn:rgba(232,238,246,.16);--btnOn:rgba(239,184,204,.55);--line:rgba(232,238,246,.28);--alpha:.55;
+ --sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px);--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden;overscroll-behavior:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none}
+#app{position:fixed;inset:0;padding:var(--st) var(--sr) var(--sb) var(--sl)}
+#screenBox{position:absolute;display:flex;align-items:center;justify-content:center}
+#screen{display:block;background:#000;border-radius:6px;box-shadow:0 0 0 1px rgba(255,255,255,.06),0 18px 50px rgba(0,0,0,.55)}
+#pad{position:absolute;inset:0;pointer-events:none}
+.ctl{position:absolute;pointer-events:auto;touch-action:none}
+.b{position:absolute;display:flex;align-items:center;justify-content:center;border-radius:50%;background:var(--btn);border:1.5px solid var(--line);color:var(--ink);font-weight:700;letter-spacing:.02em;opacity:var(--alpha);transition:background .06s,transform .06s}
+.b.on{background:var(--btnOn);transform:scale(.94);opacity:1}
+.pill{border-radius:999px;font-size:11px;font-weight:600}
+#dpad{width:150px;height:150px}
+#dpad .arm{position:absolute;background:var(--btn);border:1.5px solid var(--line);opacity:var(--alpha)}
+#dpad .h{left:0;right:0;top:50px;height:50px;border-radius:12px}
+#dpad .v{top:0;bottom:0;left:50px;width:50px;border-radius:12px}
+#dpad .hub{position:absolute;left:50px;top:50px;width:50px;height:50px;background:var(--shell);opacity:var(--alpha)}
+#dpad i{position:absolute;width:0;height:0;border:8px solid transparent;opacity:.8}
+#dpad i.u{left:67px;top:12px;border-bottom-color:var(--ink)}#dpad i.d{left:67px;bottom:12px;border-top-color:var(--ink)}
+#dpad i.l{top:67px;left:12px;border-right-color:var(--ink)}#dpad i.r{top:67px;right:12px;border-left-color:var(--ink)}
+#dpad.on-u i.u,#dpad.on-d i.d,#dpad.on-l i.l,#dpad.on-r i.r{opacity:1;filter:drop-shadow(0 0 4px var(--petal))}
+#dpad.on-u .v,#dpad.on-d .v,#dpad.on-l .h,#dpad.on-r .h{background:var(--btnOn)}
+#face{width:150px;height:150px}
+#face .A{width:64px;height:64px;right:0;top:22px;font-size:22px}
+#face .B{width:64px;height:64px;left:6px;top:70px;font-size:22px}
+#meta{display:flex;gap:10px}
+#meta .b{position:relative;width:64px;height:28px}
+.sh{width:74px;height:32px;border-radius:10px 10px 14px 14px;font-size:13px}
+#menuBtn{width:40px;height:40px;border-radius:12px;opacity:.7}
+#menuBtn svg{width:20px;height:20px}
+/* portrait deck */
+body.portrait #dpad{left:calc(var(--sl) + 18px);bottom:calc(var(--sb) + 70px)}
+body.portrait #face{right:calc(var(--sr) + 18px);bottom:calc(var(--sb) + 70px)}
+body.portrait #meta{left:50%;transform:translateX(-50%);bottom:calc(var(--sb) + 22px)}
+body.portrait #L{left:calc(var(--sl) + 18px);bottom:calc(var(--sb) + 238px)}
+body.portrait #R{right:calc(var(--sr) + 18px);bottom:calc(var(--sb) + 238px)}
+body.portrait #menuBtn{right:calc(var(--sr) + 12px);top:calc(var(--st) + 10px)}
+body.portrait{--alpha:.9}
+/* landscape overlay */
+body.landscape #dpad{left:calc(var(--sl) + 14px);bottom:calc(var(--sb) + 14px)}
+body.landscape #face{right:calc(var(--sr) + 14px);bottom:calc(var(--sb) + 14px)}
+body.landscape #meta{left:50%;transform:translateX(-50%);bottom:calc(var(--sb) + 2px)}
+body.landscape #meta .b{height:24px;width:58px;opacity:.38}
+body.landscape #L{left:calc(var(--sl) + 14px);top:calc(var(--st) + 46px)}
+body.landscape #R{right:calc(var(--sr) + 14px);top:calc(var(--st) + 46px)}
+body.landscape #menuBtn{left:50%;transform:translateX(-50%);top:calc(var(--st) + 2px);width:34px;height:26px;opacity:.35}
+body.keyboard #pad>.ctl:not(#menuBtn){display:none}
+/* overlays */
+.sheet{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(5,9,18,.72);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);z-index:10;padding:calc(var(--st) + 16px) 16px calc(var(--sb) + 16px);user-select:text;-webkit-user-select:text;touch-action:auto}
+.sheet.open{display:flex}
+.card{background:var(--shell);border:1px solid rgba(255,255,255,.08);border-radius:18px;max-width:440px;width:100%;max-height:100%;overflow:auto;padding:20px 20px 16px;box-shadow:0 30px 80px rgba(0,0,0,.6)}
+.card h2{margin:0 0 4px;font-size:22px;line-height:1.1}
+.card p{margin:6px 0 12px;color:#b8c4d4;font-size:14px}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+button.ui{font:inherit;font-size:15px;min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--ink);cursor:pointer}
+button.ui.main{background:var(--petal);color:#1a2030;border-color:transparent;font-weight:700}
+button.ui:focus-visible{outline:2px solid var(--moss);outline-offset:2px}
+textarea{width:100%;min-height:84px;font:12px/1.4 ui-monospace,Menlo,monospace;background:#0b1220;color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:8px;resize:vertical}
+label.opt{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px}
+input[type=range]{width:150px}
+.small{font-size:12px;color:#93a1b5}
+#loader{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:radial-gradient(ellipse at 50% 60%,#26365a 0%,var(--bg) 70%);z-index:20;transition:opacity .4s}
+#loader h1{margin:0;font-size:44px;letter-spacing:.06em;line-height:1.05;color:#f4d7e2;text-shadow:0 2px 0 #3a2340,0 0 30px rgba(239,184,204,.35)}
+#loader .sub{font-size:12px;letter-spacing:.3em;color:var(--moss)}
+#bar{width:220px;height:6px;border-radius:3px;background:rgba(255,255,255,.1);overflow:hidden}
+#bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--moss),var(--petal))}
+#loadText{font-size:13px;color:#b8c4d4;min-height:1.4em;text-align:center;padding:0 20px}
+#tapStart{display:none}
+#toast{position:fixed;left:50%;top:calc(var(--st) + 12px);transform:translateX(-50%);background:rgba(20,31,51,.92);border:1px solid var(--line);padding:8px 14px;border-radius:999px;font-size:13px;z-index:15;opacity:0;transition:opacity .25s;pointer-events:none}
+#toast.show{opacity:1}
+@media (prefers-reduced-motion:reduce){.b{transition:none}#loader{transition:none}}
+</style>
+</head>
+<body class="landscape">
+<div id="loader">
+ <h1>ASTERRA</h1>
+ <div class="sub">THE BORROWED SKY</div>
+ <div id="bar"><i></i></div>
+ <div id="loadText">Loading the habitats</div>
+ <button class="ui main" id="tapStart">Tap to play</button>
+</div>
+<div id="app">
+ <div id="screenBox"><canvas id="screen" width="416" height="192" aria-label="Game screen"></canvas></div>
+ <div id="pad">
+  <div class="ctl" id="dpad" data-dpad="1"><div class="arm h"></div><div class="arm v"></div><div class="hub"></div><i class="u"></i><i class="d"></i><i class="l"></i><i class="r"></i></div>
+  <div class="ctl" id="face"><div class="b A" data-k="A">A</div><div class="b B" data-k="B">B</div></div>
+  <div class="ctl" id="meta"><div class="b pill" data-k="SELECT">SELECT</div><div class="b pill" data-k="START">START</div></div>
+  <div class="ctl b sh" id="L" data-k="L">L</div>
+  <div class="ctl b sh" id="R" data-k="R">R</div>
+  <div class="ctl b" id="menuBtn" aria-label="Menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></div>
+ </div>
+</div>
+
+<div class="sheet" id="menu" role="dialog" aria-modal="true" aria-labelledby="menuTitle">
+ <div class="card">
+  <h2 id="menuTitle">Asterra</h2>
+  <p>The game saves by itself after captures, wins, travel and rest. Back up your save now and then, especially before clearing your browser data.</p>
+  <div class="row"><button class="ui main" id="resume">Back to the game</button></div>
+  <label class="opt">Button opacity <input type="range" id="opacity" min="15" max="100" value="55"></label>
+  <label class="opt">Vibrate on press (Android) <input type="checkbox" id="haptic" checked></label>
+  <label class="opt">Hide touch buttons (keyboard or controller) <input type="checkbox" id="hideTouch"></label>
+  <h2 style="font-size:17px;margin-top:14px">Save backup</h2>
+  <div class="row"><button class="ui" id="copySave">Copy save code</button><button class="ui" id="dlSave">Download .sav</button></div>
+  <h2 style="font-size:17px;margin-top:6px">Restore a save</h2>
+  <p class="small">Choose a .sav or .dsv file from the DS version (Delta or DeSmuME), or paste a save code. This replaces the current save and restarts.</p>
+  <div class="row"><button class="ui" id="pickSave">Choose save file</button><input type="file" id="saveFile" hidden></div>
+  <textarea id="saveCode" placeholder="Paste a save code here"></textarea>
+  <div class="row"><button class="ui" id="useCode">Restore from code</button><button class="ui" id="fullscreen">Full screen</button></div>
+  <p class="small">Keyboard: arrows or WASD move, X or K is A, Z or J is B, Enter is Start, Shift is Select, Q and E are L and R. Game controllers work too.<br>
+  To install on iPhone: open this page in Safari, tap Share, then Add to Home Screen. On Android, use the browser menu's Install app.</p>
+ </div>
+</div>
+<div id="toast"></div>
+<script src="app.js"></script>
+</body>
+</html>
