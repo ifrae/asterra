@@ -4,11 +4,12 @@ const BIT={A:1,B:2,SELECT:4,START:8,RIGHT:16,LEFT:32,UP:64,DOWN:128,R:256,L:512}
 const SAVE_KEY='asterra.save.v1',PREF_KEY='asterra.prefs.v1',SAVE_BYTES=4096;
 const $=id=>document.getElementById(id);
 const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v);return true}catch(e){return false}}};
-let prefs={opacity:55,haptic:true,hideTouch:false};
+let prefs={opacity:70,haptic:true,hideTouch:false};
 // Computers with a mouse and no touch screen start with the touch buttons hidden.
 if(!('ontouchstart' in window)&&matchMedia('(pointer:fine)').matches)prefs.hideTouch=true;
 try{Object.assign(prefs,JSON.parse(store.get(PREF_KEY)||'{}'))}catch(e){}
 const savePrefs=()=>store.set(PREF_KEY,JSON.stringify(prefs));
+if(prefs.v!==2){if(prefs.opacity===55)prefs.opacity=70;prefs.v=2}   // the old default was 55
 
 function toast(t){const e=$('toast');e.textContent=t;e.classList.add('show');clearTimeout(toast.h);toast.h=setTimeout(()=>e.classList.remove('show'),2200)}
 const b64=u8=>{let s='';for(let i=0;i<u8.length;i++)s+=String.fromCharCode(u8[i]);return btoa(s)};

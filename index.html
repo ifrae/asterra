@@ -19,7 +19,7 @@
    PICTURE: the live game screen, edge to edge.
    COLOUR and TYPE: deep night blue #0d1524 shell, moss #9dd3d9 and petal #efb8cc accents, system UI font.
    LAYOUT: landscape = screen fills, controls float over the scenic side wings; portrait = screen on top, control deck below. */
-:root{--bg:#0d1524;--shell:#141f33;--ink:#e8eef6;--moss:#9dd3d9;--petal:#efb8cc;--btn:rgba(232,238,246,.16);--btnOn:rgba(239,184,204,.55);--line:rgba(232,238,246,.28);--alpha:.55;
+:root{--bg:#0d1524;--shell:#141f33;--ink:#e8eef6;--moss:#9dd3d9;--petal:#efb8cc;--btn:rgba(232,238,246,.16);--btnOn:rgba(239,184,204,.55);--line:rgba(232,238,246,.28);--alpha:.7;
  --sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px);--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px)}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden;overscroll-behavior:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none}
@@ -32,15 +32,14 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:15px/1
 .b.on{background:var(--btnOn);transform:scale(.94);opacity:1}
 .pill{border-radius:999px;font-size:11px;font-weight:600}
 #dpad{width:150px;height:150px}
-#dpad .arm{position:absolute;background:var(--btn);border:1.5px solid var(--line);opacity:var(--alpha)}
-#dpad .h{left:0;right:0;top:50px;height:50px;border-radius:12px}
-#dpad .v{top:0;bottom:0;left:50px;width:50px;border-radius:12px}
-#dpad .hub{position:absolute;left:50px;top:50px;width:50px;height:50px;background:var(--shell);opacity:var(--alpha)}
+#dpad .cross{position:absolute;inset:0;width:100%;height:100%;opacity:var(--alpha);overflow:visible}
+#dpad .cross .base{fill:var(--btn);stroke:var(--line);stroke-width:1.5}
+#dpad .cross .hu,#dpad .cross .hd,#dpad .cross .hl,#dpad .cross .hr{fill:transparent}
 #dpad i{position:absolute;width:0;height:0;border:8px solid transparent;opacity:.8}
 #dpad i.u{left:67px;top:12px;border-bottom-color:var(--ink)}#dpad i.d{left:67px;bottom:12px;border-top-color:var(--ink)}
 #dpad i.l{top:67px;left:12px;border-right-color:var(--ink)}#dpad i.r{top:67px;right:12px;border-left-color:var(--ink)}
 #dpad.on-u i.u,#dpad.on-d i.d,#dpad.on-l i.l,#dpad.on-r i.r{opacity:1;filter:drop-shadow(0 0 4px var(--petal))}
-#dpad.on-u .v,#dpad.on-d .v,#dpad.on-l .h,#dpad.on-r .h{background:var(--btnOn)}
+#dpad.on-u .hu,#dpad.on-d .hd,#dpad.on-l .hl,#dpad.on-r .hr{fill:var(--btnOn)}
 #face{width:150px;height:150px}
 #face .A{width:64px;height:64px;right:0;top:22px;font-size:22px}
 #face .B{width:64px;height:64px;left:6px;top:70px;font-size:22px}
@@ -190,7 +189,7 @@ input[type=range]{width:150px}
   <div id="bMenu"></div>
  </div>
  <div id="pad">
-  <div class="ctl" id="dpad" data-dpad="1"><div class="arm h"></div><div class="arm v"></div><div class="hub"></div><i class="u"></i><i class="d"></i><i class="l"></i><i class="r"></i></div>
+  <div class="ctl" id="dpad" data-dpad="1"><svg class="cross" viewBox="0 0 150 150" aria-hidden="true"><path class="base" d="M62 1h26a12 12 0 0 1 12 12v37h37a12 12 0 0 1 12 12v26a12 12 0 0 1-12 12h-37v37a12 12 0 0 1-12 12h-26a12 12 0 0 1-12-12v-37h-37a12 12 0 0 1-12-12v-26a12 12 0 0 1 12-12h37v-37a12 12 0 0 1 12-12z"/><path class="hu" d="M62 1h26a12 12 0 0 1 12 12v37h-50v-37a12 12 0 0 1 12-12z"/><path class="hd" d="M50 100h50v37a12 12 0 0 1-12 12h-26a12 12 0 0 1-12-12z"/><path class="hl" d="M50 50v50h-37a12 12 0 0 1-12-12v-26a12 12 0 0 1 12-12z"/><path class="hr" d="M100 50h37a12 12 0 0 1 12 12v26a12 12 0 0 1-12 12h-37z"/></svg><i class="u"></i><i class="d"></i><i class="l"></i><i class="r"></i></div>
   <div class="ctl" id="face"><div class="b A" data-k="A">A</div><div class="b B" data-k="B">B</div><span id="actA"></span></div>
   <div class="ctl" id="meta"><div class="b pill" data-k="SELECT">SELECT</div><div class="b pill" data-k="START">START</div></div>
   <div class="ctl b sh" id="L" data-k="L">L</div>
@@ -204,7 +203,7 @@ input[type=range]{width:150px}
   <h2 id="menuTitle">Asterra</h2>
   <p>The game saves by itself after captures, wins, travel and rest. Back up your save now and then, especially before clearing your browser data.</p>
   <div class="row"><button class="ui main" id="resume">Back to the game</button></div>
-  <label class="opt">Button opacity <input type="range" id="opacity" min="15" max="100" value="55"></label>
+  <label class="opt">Button opacity <input type="range" id="opacity" min="15" max="100" value="70"></label>
   <label class="opt">Vibrate on press (Android) <input type="checkbox" id="haptic" checked></label>
   <label class="opt">Hide touch buttons (keyboard or controller) <input type="checkbox" id="hideTouch"></label>
   <h2 style="font-size:17px;margin-top:14px">Save backup</h2>
