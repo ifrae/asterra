@@ -51,7 +51,7 @@ function layout(){
  const k=portrait?1:Math.min(1,Math.max(.72,H/400));
  for(const id of ['dpad','face'])$(id).style.transform=k<1?`scale(${k})`:'';
  $('dpad').style.transformOrigin='left bottom';$('face').style.transformOrigin='right bottom';
- r.setProperty('--alpha',portrait?Math.max(.5,prefs.opacity/100):prefs.opacity/100);
+ r.setProperty('--alpha',prefs.opacity/100);$('opacityVal').textContent=prefs.opacity+'%';
  document.body.classList.toggle('keyboard',prefs.hideTouch);
  paint();
 }
@@ -110,6 +110,23 @@ function readBattle(){
  return b;
 }
 let battleKey='',battleMenuKey='';
+// The game's theme drives the page widgets: buttons, D-pad, battle chips, sheets.
+let themeRev=-1;
+function updateTheme(){
+ if(!ex||!ex.theme)return;const v=new Uint32Array(mem.buffer,ex.theme(),13);if(v[0]===themeRev)return;themeRev=v[0];
+ const c=i=>[v[i]>>16&255,v[i]>>8&255,v[i]&255],hex=i=>'#'+v[i].toString(16).padStart(6,'0'),rgb=(i,a)=>`rgba(${c(i).join(',')},${a})`;
+ const classic=v[0]&1,r=document.documentElement.style;
+ // order: 1 paper, 2 ink, 3 leaf, 4 gold, 5 moss, 6 faint, 7 red, 8 bar, 9 onBar, 10 edge, 11 trough, 12 stripLine
+ const set=(k,x)=>r.setProperty(k,x);
+ set('--bg',classic?'#0d1524':hex(8));set('--shell',classic?'#141f33':hex(1));
+ set('--ink',classic?'#e8eef6':hex(9));set('--moss',hex(5));set('--petal',classic?'#efb8cc':hex(4));
+ set('--accent',classic?'#345678':hex(3));set('--edgeC',classic?'#9dd3d9':hex(12));
+ set('--btn',classic?'rgba(232,238,246,.16)':rgb(1,.62));set('--btnOn',classic?'rgba(239,184,204,.55)':rgb(3,.85));
+ set('--line',classic?'rgba(232,238,246,.28)':rgb(12,.75));set('--glow',classic?'transparent':rgb(12,.35));
+ set('--chip',classic?'rgba(14,22,40,.78)':rgb(1,.85));set('--chipSel',classic?'rgba(52,86,120,.9)':rgb(3,.92));
+ set('--chipLine',classic?'rgba(255,255,255,.14)':rgb(10,.8));set('--sub',classic?'#b8c4d4':rgb(9,.7));
+ const m=document.querySelector('meta[name=theme-color]');if(m)m.content=classic?'#0d1524':hex(8);
+}
 function updateBattle(){
  const b=readBattle();document.body.classList.toggle('battle',!!b);if(!b){battleKey='';return}
  const key=JSON.stringify(b);if(key===battleKey)return;battleKey=key;
@@ -298,7 +315,7 @@ function loop(now){
  let steps=0;framed=false;
  while(acc>=FRAME&&steps<4){pollPads();keys16[0]=0x3ff&~(touchKeys|keyKeys|padKeys|latched);latched=0;ex.step();pollMailbox();acc-=FRAME;steps++}
  if(steps>=4)acc=0;
- if(framed){paint();updateHud();updateBattle();checkWants()}
+ if(framed){paint();updateTheme();updateHud();updateBattle();checkWants()}
 }
 
 // ---------- menu ----------
