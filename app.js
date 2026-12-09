@@ -141,11 +141,11 @@ function updateBattle(){
 $('bMenu').addEventListener('pointerdown',e=>{const el=e.target.closest('.opt');if(!el||!ex)return;e.preventDefault();unlockAudio();haptic();ex.battleTap(+el.dataset.i)});
 
 // ---------- full-resolution Terra art ----------
-const arts=new Map(),variants=new Map(),artPending=new Set();let artQueue=[],artBusy=0;const ART_MAX=300;
+const arts=new Map(),variants=new Map(),artPending=new Set();let artQueue=[],artBusy=0;const wanted=new Set();const ART_MAX=300;
 function wantArt(id,front){if(id<1||id>ART_MAX||arts.has(id)||artPending.has(id))return;artPending.add(id);if(front)artQueue.unshift(id);else artQueue.push(id);pumpArt()}
 function pumpArt(){
  while(artBusy<4&&artQueue.length){const id=artQueue.shift();artBusy++;const im=new Image();im.decoding='async';
-  const done=ok=>{artBusy--;artPending.delete(id);if(ok){arts.set(id,im);new Uint8Array(mem.buffer,ex.hiReady(),512)[id]=1}pumpArt()};
+  const done=ok=>{artBusy--;artPending.delete(id);if(ok){arts.set(id,im);new Uint8Array(mem.buffer,ex.hiReady(),512)[id]=1;if(wanted.has(id)){wanted.delete(id);ex.redraw()}}pumpArt()};
   im.onload=()=>done(true);im.onerror=()=>done(false);im.src='art/'+String(id).padStart(3,'0')+'.webp'}
 }
 // The partner and the team first, then whatever the game asks for, then everything else when idle.
@@ -155,7 +155,7 @@ function loadArt(){
 }
 function checkWants(){
  const w=new Uint8Array(mem.buffer,ex.hiWant(),512);
- for(let i=1;i<=ART_MAX;i++)if(w[i]){w[i]=0;wantArt(i,true)}
+ for(let i=1;i<=ART_MAX;i++)if(w[i]){w[i]=0;wanted.add(i);wantArt(i,true)}
 }
 function artFor(id,shiny,tint){
  const im=arts.get(id);if(!im)return null;if(!shiny&&!tint)return im;
@@ -329,7 +329,11 @@ $('saveFile').addEventListener('change',async e=>{const f=e.target.files[0];if(f
 $('useCode').addEventListener('click',()=>{try{restore(unb64($('saveCode').value.trim()))}catch(e){toast('That save code is not complete')}});
 $('fullscreen').addEventListener('click',()=>{const el=document.documentElement;(el.requestFullscreen||el.webkitRequestFullscreen||(()=>Promise.reject())).call(el).catch(()=>toast('Full screen is not available here. On iPhone, add it to your Home Screen'));closeMenu()});
 
-if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker' in navigator&&location.protocol==='https:'){
+ navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});
+ // A new version took over before play started: load it now rather than next time.
+ let swap=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!running&&!swap&&navigator.serviceWorker.controller){swap=true;location.reload()}});
+}
 // Console helpers for testing: asterraDebug.wild(id,level) meets a chosen wild Terra.
 window.asterraDebug={wild:(id,lv)=>ex&&ex.testWild(id,lv||10),cards:n=>ex&&ex.testCards(n),hud:()=>readHud(),battle:()=>ex&&readBattle()};
 boot();
