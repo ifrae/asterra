@@ -85,6 +85,9 @@ body.hud #hud{display:block}
 #party .slot b{display:block;height:100%;border-radius:2px}
 #party .slot.lead img{filter:drop-shadow(0 0 3px rgba(239,184,204,.9))}
 #party .slot.out img{filter:grayscale(1) brightness(.6)}
+#bMenu .tbar{display:inline-flex;gap:1px;margin-left:4px;vertical-align:middle}#bMenu .tbar s{text-decoration:none;font-size:.7em!important;line-height:1.3;padding:0 2px;color:#fff}
+#party .tbar{display:flex;gap:1px;text-decoration:none}#party .tbar s{text-decoration:none;font-size:calc(9px*var(--hs,1))!important;line-height:1.25;padding:0 2px;color:#fff}
+#party .slot{width:auto!important;min-width:calc(34px*var(--hs,1))}
 #party .slot.empty{width:calc(10px*var(--hs,1))}
 #party .slot.empty::after{content:"";width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.18);margin-top:calc(11px*var(--hs,1))}
 #purse{position:absolute;right:var(--hr);top:var(--bt,var(--ht));display:flex;align-items:center;gap:6px;padding:4px 10px 4px 6px;border-radius:999px;background:rgba(10,16,30,.5);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);font-weight:700;font-variant-numeric:tabular-nums;color:#fff3d6}
@@ -215,7 +218,7 @@ input[type=range]{width:150px;accent-color:var(--accent)}
  </div>
 
  <div id="battle">
-  <div class="bcard" id="bYou"><div class="bhead"><span class="btag">YOU</span><span class="bname" id="yName"></span><span class="blv" id="yLv"></span></div><div class="bhp"><b id="yBar"></b></div><div class="bmeta"><span id="yHp"></span><span class="pips" id="yChg" title="Charge"></span></div><div class="bxp"><b id="yXp"></b></div></div>
+  <div class="bcard" id="bYou"><div class="bhead"><span class="btag">YOU</span><span class="bname" id="yName"></span><span class="btypes" id="yType"></span><span class="blv" id="yLv"></span></div><div class="bhp"><b id="yBar"></b></div><div class="bmeta"><span id="yHp"></span><span class="pips" id="yChg" title="Charge"></span></div><div class="bxp"><b id="yXp"></b></div></div>
   <div class="bcard" id="bFoe"><div class="bhead"><span class="btag" id="fTag">WILD</span><span class="bname" id="fName"></span><span class="btypes" id="fType"></span><span class="blv" id="fLv"></span></div><div class="bhp"><b id="fBar"></b></div><div class="bmeta"><span class="next" id="fNext"></span><span class="pips" id="fTeam"></span></div></div>
   <div id="bLog" aria-live="polite"></div>
   <div id="bMenu"></div>
@@ -237,7 +240,7 @@ input[type=range]{width:150px;accent-color:var(--accent)}
   <h2 id="menuTitle">Asterra</h2>
   <p>The game saves by itself after captures, wins, travel and rest. Back up your save now and then, especially before clearing your browser data.</p>
   <div class="row"><button class="ui main" id="resume">Back to the game</button></div>
-  <label class="opt">Tap and swipe in menus (hides the buttons there) <input type="checkbox" id="touchMenus" checked></label>
+  <label class="opt">Touch-first menus: tap, drag to scroll, labelled action buttons (off = classic buttons and key hints) <input type="checkbox" id="touchMenus" checked></label>
   <label class="opt">World UI size <span class="rng"><input type="range" id="uiWorld" min="70" max="130" step="5" value="100"><b id="uiWorldVal">100%</b></span></label>
   <label class="opt">Battle UI size <span class="rng"><input type="range" id="uiBattle" min="70" max="130" step="5" value="100"><b id="uiBattleVal">100%</b></span></label>
   <label class="opt">Button opacity <span class="rng"><input type="range" id="opacity" min="0" max="100" step="5" value="70"><b id="opacityVal">70%</b></span></label>

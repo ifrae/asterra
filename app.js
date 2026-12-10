@@ -100,6 +100,7 @@ function fxScene(){const h=lastHud;if(!h||!h.fx)return null;
  const z=window.fxZone!=null?window.fxZone:h.zone;return kind?{zone:z,kind,level:h.fx}:null}
 function updateHud(){
  const h=readHud();if(!h)return;lastHud=h;
+ if(ex.setTouchUI)ex.setTouchUI(prefs.touchMenus&&!prefs.hideTouch?1:0);
  {const on=touchMenuOn();if(on!==document.body.classList.contains('touchmenu')){document.body.classList.toggle('touchmenu',on);requestAnimationFrame(placeBattleBack)}}
  const key=JSON.stringify(h);if(key===hudKey)return;hudKey=key;
  const show=h.view>0;document.body.classList.toggle('hud',show);
@@ -109,13 +110,14 @@ function updateHud(){
  $('zone').textContent=h.zoneName;$('task').textContent=h.task;
  $('party').innerHTML=h.party.map((id,i)=>{if(!id)return '<div class="slot empty"></div>';
   const f=h.mx[i]?Math.max(0,h.hp[i])/h.mx[i]:0,c=f>.5?'#76d684':f>.2?'#f0cc5c':'#e0607a';
-  return `<div data-i="${i}" class="slot${id===h.lead?' lead':''}${h.hp[i]<=0?' out':''}"><img src="icons/${String(id).padStart(3,'0')}.webp" alt="" onerror="this.onerror=null;this.src='art/${String(id).padStart(3,'0')}.webp'"><i><b style="width:${Math.round(f*100)}%;background:${c}"></b></i></div>`}).join('');
+  return `<div data-i="${i}" class="slot${id===h.lead?' lead':''}${h.hp[i]<=0?' out':''}"><img src="icons/${String(id).padStart(3,'0')}.webp" alt="" onerror="this.onerror=null;this.src='art/${String(id).padStart(3,'0')}.webp'"><i><b style="width:${Math.round(f*100)}%;background:${c}"></b></i>${tbar(id)}</div>`}).join('');
 }
 // ---------- battle widgets ----------
 const TYPES=['Drake','Dusk','Earth','Flame','Flow','Frost','Gale','Life','Metal','Plain','Spark','Spirit','Tide','Venom'];
 const TCOL=[[108,78,151],[92,66,111],[146,105,65],[181,72,57],[49,130,132],[88,145,170],[85,125,151],[80,124,66],[101,117,131],[134,115,89],[159,124,43],[135,94,157],[55,107,161],[128,79,132]].map(c=>`rgb(${c})`);
 const MULS={8:'×2',6:'×1.5',4:'×1',2:'×½',1:'×¼'};
 const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const tbar=id=>{const t=ex.types?ex.types(id):0,a=t>>4,c=t&15;return `<u class="tbar"><s style="background:${TCOL[a]}">${TYPES[a].slice(0,3)}</s>${c!==a?`<s style="background:${TCOL[c]}">${TYPES[c].slice(0,3)}</s>`:''}</u>`};
 const chip=t=>`<span class="tchip" style="background:${TCOL[t]}">${TYPES[t]}</span>`;
 const hpCol=f=>f>.5?'#5fd08a':f>.2?'#f0cc5c':'#ec5f78';
 function readBattle(){
@@ -148,7 +150,7 @@ function updateTheme(){
 function updateBattle(){
  const b=readBattle();document.body.classList.toggle('battle',!!b);if(!b){battleKey='';return}
  const key=JSON.stringify(b);if(key===battleKey)return;battleKey=key;
- $('yName').textContent=b.leadName;$('yLv').textContent='Lv '+b.lv;
+ $('yName').textContent=b.leadName;{const t=ex.types?ex.types(b.lead):0,a=t>>4,c=t&15;$('yType').innerHTML=t?chip(a)+(c!==a?' '+chip(c):''):''}$('yLv').textContent='Lv '+b.lv;
  const yf=b.hpMax?b.hp/b.hpMax:0;Object.assign($('yBar').style,{width:yf*100+'%',background:hpCol(yf)});
  $('yHp').textContent=`HP ${b.hp}/${b.hpMax}`;$('yChg').innerHTML=[0,1,2].map(i=>`<i class="${i<b.charge?'on':''}"></i>`).join('');$('yXp').style.width=b.xp+'%';
  $('fTag').textContent=['WILD','WARDEN','COACH','TOWER'][b.kind]||'WILD';
@@ -169,7 +171,8 @@ function updateBattle(){
     if(o.cost)sub+=`<span class="cost">${'<i></i>'.repeat(o.cost)}</span>`}
    if(b.menu===4&&o.id){cls+=' mon';extra=`<img src="icons/${String(o.id).padStart(3,'0')}.webp" alt="" onerror="this.onerror=null;this.src='art/${String(o.id).padStart(3,'0')}.webp'">`;
     if(o.mul>0)sub+=` <i style="display:inline-block;width:28px;height:4px;border-radius:2px;background:rgba(255,255,255,.18);vertical-align:middle;overflow:hidden"><b style="display:block;height:100%;width:${Math.round(100*o.cost/o.mul)}%;background:${hpCol(o.cost/o.mul)}"></b></i>`}
-   return `<div class="${cls}" data-i="${i}">${extra}<span class="on1">${esc(o.label||'—')}</span>${sub?`<span class="sub">${sub}</span>`:''}</div>`}).join('');
+   const tl=b.menu===4&&o.id?tbar(o.id):'';
+   return `<div class="${cls}" data-i="${i}">${extra}<span class="on1">${esc(o.label||'—')}${tl}</span>${sub?`<span class="sub">${sub}</span>`:''}</div>`}).join('');
  }
  for(const el of m.children)el.classList.toggle('sel',+el.dataset.i===b.cursor);
  $('bBack').classList.toggle('off',!b.canBack);placeBattleBack();
