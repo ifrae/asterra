@@ -12,7 +12,7 @@ precision highp float;
 #else
 precision mediump float;
 #endif
-uniform sampler2D T;uniform vec2 R;uniform float t,amt,wx,night,dusk,dawn,flash,wind,bloomK;
+uniform sampler2D T;uniform vec2 R;uniform float t,amt,wx,soft,night,dusk,dawn,flash,wind,bloomK;
 uniform vec4 W1;// rain, snow, petals, embers
 uniform vec4 W2;// fireflies, dust motes, mist, sun rays
 uniform vec4 W3;// aurora, star glitter, heat shimmer, darkness (caves)
@@ -50,10 +50,10 @@ void main(){
  c*=mix(vec3(1.),tint,.55*amt);
  c=mix(c,c*vec3(1.12,.9,.78)+vec3(.04,.01,0.),dusk*.6*amt);
  c=mix(c,c*vec3(1.05,.93,.95)+vec3(.03,.015,.03),dawn*.5*amt);
- float L=lum(base);vec3 nc=c*vec3(.32,.42,.72)+vec3(L)*vec3(.04,.07,.14);
+ float L=lum(base);vec3 nc=c*mix(vec3(.5,.56,.78),vec3(.78,.8,.9),soft)+vec3(L)*vec3(.03,.05,.1);
  nc=mix(nc,c*vec3(1.1,.95,.75),smoothstep(.72,.95,L)*.85);   // lamps, windows and fire keep their glow
  nc+=b/12.*vec3(1.,.8,.5)*2.5*night;
- c=mix(c,nc,night*min(1.,.9*amt));
+ c=mix(c,nc,night*min(1.,.85*amt)*(1.-.45*soft));
  c*=1.-W3.w*.25*amt;
  // Saturation and a gentle S-curve.
  c=mix(vec3(lum(c)),c,1.+.06*amt);c=mix(c,c*c*(3.-2.*c),.1*amt);
@@ -119,7 +119,7 @@ function init(parent){
  gl.useProgram(prog);
  const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
  const loc=gl.getAttribLocation(prog,'p');gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,2,gl.FLOAT,false,0,0);
- for(const k of ['T','R','t','amt','wx','night','dusk','dawn','flash','wind','bloomK','W1','W2','W3','tint'])U[k]=gl.getUniformLocation(prog,k);
+ for(const k of ['T','R','t','amt','wx','soft','night','dusk','dawn','flash','wind','bloomK','W1','W2','W3','tint'])U[k]=gl.getUniformLocation(prog,k);
  tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tex);
  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
@@ -129,9 +129,17 @@ function init(parent){
 function place(src,left,top){if(!cv)return;cv.style.left=left+'px';cv.style.top=top+'px';cv.style.width=src.style.width;cv.style.height=src.style.height;cv.style.borderRadius=src.style.borderRadius;
  if(cv.width!==src.width||cv.height!==src.height){cv.width=src.width;cv.height=src.height;}fresh=true;}
 function changed(){fresh=true}
-// Time of day from the player's clock, as soft weights.
+// In-game day: a 20-minute cycle. Daylight (5:00 to 21:00) runs one game hour per real
+// minute, the night hours pass twice as fast. The cycle is kept in localStorage so it
+// carries across visits, and resting at camp skips ahead to 7:00.
+const CYCLE=20*60000,CLOCK_KEY='asterra.clock';
+let clockStart=+localStorage.getItem(CLOCK_KEY)||0,lastRests=null;
+function setHour(hr){const p=hr>=5&&hr<21?hr-5:16+((hr-21+24)%24)/2;clockStart=Date.now()-p*60000;try{localStorage.setItem(CLOCK_KEY,String(clockStart))}catch(e){}}
+if(!clockStart)setHour(9);
+function gameHour(){const p=((Date.now()-clockStart)%CYCLE+CYCLE)%CYCLE/60000;return p<16?5+p:(21+(p-16)*2)%24}
+function rested(n){if(lastRests!==null&&n>lastRests)setHour(7);lastRests=n}
 let hourOverride=null;
-function sky(){const d=new Date(),hr=hourOverride!=null?hourOverride:d.getHours()+d.getMinutes()/60;const ramp=(x,a,b)=>Math.max(0,Math.min(1,(x-a)/(b-a)));
+function sky(){const hr=hourOverride!=null?hourOverride:gameHour();const ramp=(x,a,b)=>Math.max(0,Math.min(1,(x-a)/(b-a)));
  const night=Math.max(1-ramp(hr,5,7),ramp(hr,20,22));const dawn=hr<12?Math.min(ramp(hr,5,6.5),1-ramp(hr,7.5,9)):0;const dusk=hr>12?Math.min(ramp(hr,16.5,18.5),1-ramp(hr,20,21.5)):0;return {night,dawn,dusk}}
 // scene: null (off) or {zone, kind:'field'|'room'|'battle'|'title', level:0..2}
 function frame(src,scene){
@@ -151,10 +159,11 @@ function frame(src,scene){
   if(now>nextBolt){if(nextBolt&&Math.random()<.5)flashT=now;nextBolt=now+8+Math.random()*16}}
  const fl=Math.max(0,1-(now-flashT)*4)*(now-flashT<.6?(Math.sin((now-flashT)*40)>0?1:.4):0);
  gl.viewport(0,0,cv.width,cv.height);
- gl.uniform1i(U.T,0);gl.uniform2f(U.R,cv.width,cv.height);gl.uniform1f(U.t,now);gl.uniform1f(U.amt,amt);gl.uniform1f(U.wx,scene.level>=2?.6:.3);   // weather stays in the background: 30% by default, 60% on High
+ gl.uniform1i(U.T,0);gl.uniform2f(U.R,cv.width,cv.height);gl.uniform1f(U.t,now);gl.uniform1f(U.amt,amt);gl.uniform1f(U.soft,scene.kind==='battle'?1:0);   // battles keep Terra close to their true colours at night
+ gl.uniform1f(U.wx,scene.level>=2?.6:.3);   // weather stays in the background: 30% by default, 60% on High
  gl.uniform1f(U.night,s.night);gl.uniform1f(U.dusk,s.dusk);gl.uniform1f(U.dawn,s.dawn);gl.uniform1f(U.flash,fl);gl.uniform1f(U.wind,zc[4]);
  gl.uniform1f(U.bloomK,room?.6:1);gl.uniform4fv(U.W1,w1);gl.uniform4fv(U.W2,w2);gl.uniform4fv(U.W3,room?[0,0,0,0]:w3);gl.uniform3fv(U.tint,room?[1.04,.98,.92]:zc[3]);
  gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
 }
-return {init,place,changed,frame,get ok(){return !!gl},debug(hr){hourOverride=hr}};
+return {init,place,changed,frame,get ok(){return !!gl},debug(hr){hourOverride=hr},rested,hour:gameHour,setHour};
 })();

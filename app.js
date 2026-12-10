@@ -85,12 +85,13 @@ function paint(){
 const cstr=p=>{if(!p)return '';const u=new Uint8Array(mem.buffer,p,200);let s='';for(let i=0;i<200&&u[i];i++)s+=String.fromCharCode(u[i]);return s};
 function readHud(){
  if(!ex)return null;const v=new Int32Array(mem.buffer,ex.hud(),33);
- return {fx:new Int32Array(mem.buffer,ex.hud()+33*4,1)[0],mode:v[0],view:v[1],coins:v[2],lead:v[3],zone:v[4],party:Array.from(v.subarray(6,12)),hp:Array.from(v.subarray(12,18)),mx:Array.from(v.subarray(18,24)),lv:Array.from(v.subarray(24,30)),zoneName:cstr(v[30]),task:cstr(v[31]),action:cstr(v[32])};
+ const x=new Int32Array(mem.buffer,ex.hud()+33*4,3);return {fx:x[0],scene:x[1],rests:x[2],mode:v[0],view:v[1],coins:v[2],lead:v[3],zone:v[4],party:Array.from(v.subarray(6,12)),hp:Array.from(v.subarray(12,18)),mx:Array.from(v.subarray(18,24)),lv:Array.from(v.subarray(24,30)),zoneName:cstr(v[30]),task:cstr(v[31]),action:cstr(v[32])};
 }
 let hudKey='';
 let lastHud=null;
 function fxScene(){const h=lastHud;if(!h||!h.fx)return null;
- const kind=document.body.classList.contains('battle')?'battle':h.view===1?'field':h.view===2?'room':h.mode===0?'title':null;
+ const kind=document.body.classList.contains('battle')?'battle':h.scene===1?'field':h.scene===2?'room':h.mode===0?'title':null;
+ if(window.AsterraFX)AsterraFX.rested(h.rests);
  const z=window.fxZone!=null?window.fxZone:h.zone;return kind?{zone:z,kind,level:h.fx}:null}
 function updateHud(){
  const h=readHud();if(!h)return;lastHud=h;
@@ -144,7 +145,7 @@ function updateBattle(){
  $('yName').textContent=b.leadName;$('yLv').textContent='Lv '+b.lv;
  const yf=b.hpMax?b.hp/b.hpMax:0;Object.assign($('yBar').style,{width:yf*100+'%',background:hpCol(yf)});
  $('yHp').textContent=`HP ${b.hp}/${b.hpMax}`;$('yChg').innerHTML=[0,1,2].map(i=>`<i class="${i<b.charge?'on':''}"></i>`).join('');$('yXp').style.width=b.xp+'%';
- $('fTag').textContent=['WILD','KEEPER','COACH','TOWER'][b.kind]||'WILD';
+ $('fTag').textContent=['WILD','WARDEN','COACH','TOWER'][b.kind]||'WILD';
  $('fName').textContent=(b.shiny?'✦ ':'')+b.foeName;$('fLv').textContent='Lv '+b.flv;
  const ff=b.fmax?b.fhp/b.fmax:0;Object.assign($('fBar').style,{width:ff*100+'%',background:hpCol(ff)});
  $('fType').innerHTML=b.known?chip(b.t1)+(b.t2!==b.t1?' '+chip(b.t2):''):'<span class="tchip unk" title="Beat one to learn its type">???</span>';
