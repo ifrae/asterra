@@ -12,7 +12,7 @@ precision highp float;
 #else
 precision mediump float;
 #endif
-uniform sampler2D T;uniform vec2 R;uniform float t,amt,night,dusk,dawn,flash,wind,bloomK;
+uniform sampler2D T;uniform vec2 R;uniform float t,amt,wx,night,dusk,dawn,flash,wind,bloomK;
 uniform vec4 W1;// rain, snow, petals, embers
 uniform vec4 W2;// fireflies, dust motes, mist, sun rays
 uniform vec4 W3;// aurora, star glitter, heat shimmer, darkness (caves)
@@ -59,14 +59,14 @@ void main(){
  c=mix(vec3(lum(c)),c,1.+.06*amt);c=mix(c,c*c*(3.-2.*c),.1*amt);
  // Sun rays falling from the upper left.
  if(W2.w>0.){vec2 d=q-vec2(-.15,1.25);float ang=atan(d.x,-d.y);float ray=fbm(vec2(ang*7.,t*.06))*smoothstep(.2,.9,fbm(vec2(ang*3.-t*.03,1.)));
-  c+=vec3(1.,.9,.65)*ray*W2.w*(1.-night)*smoothstep(1.7,.2,length(d))*.42*amt;}
+  c+=vec3(1.,.9,.65)*ray*W2.w*(1.-night)*smoothstep(1.7,.2,length(d))*.42*wx;}
  // Low mist that drifts sideways.
  if(W2.z>0.){float m=fbm(q*vec2(2.2,4.)+vec2(t*.035+wind*t*.05,0.))*smoothstep(.75,0.,uv.y);
-  c=mix(c,mix(vec3(.86,.9,.95),vec3(.42,.5,.7),night),m*W2.z*.55*amt);}
+  c=mix(c,mix(vec3(.86,.9,.95),vec3(.42,.5,.7),night),m*W2.z*.55*wx);}
  // Aurora ribbons at the top.
  if(W3.x>0.){float y=uv.y-.72-.08*sin(q.x*2.2+t*.25)-.06*fbm(vec2(q.x*3.,t*.1));float band=exp(-y*y*90.)*fbm(vec2(q.x*9.,t*.3));
-  c+=mix(vec3(.25,1.,.7),vec3(.7,.35,1.),.5+.5*sin(q.x*1.5+t*.2))*band*W3.x*.9*amt;}
- float A=amt;
+  c+=mix(vec3(.25,1.,.7),vec3(.7,.35,1.),.5+.5*sin(q.x*1.5+t*.2))*band*W3.x*.9*wx;}
+ float A=wx;
  // Rain: three depths of streaks, darker sky, the odd lightning flash.
  if(W1.x>0.){c*=1.-.12*W1.x*A;c=mix(c,c*vec3(.85,.93,1.05),.4*W1.x*A);
   float rr=rain(q,22.,2.6,1.)*.55+rain(q,38.,3.4,7.)*.4+rain(q,70.,4.,13.)*.25;c+=vec3(.75,.85,1.)*rr*W1.x*.9*A;c+=flash*vec3(.9,.95,1.)*.5;}
@@ -119,7 +119,7 @@ function init(parent){
  gl.useProgram(prog);
  const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
  const loc=gl.getAttribLocation(prog,'p');gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,2,gl.FLOAT,false,0,0);
- for(const k of ['T','R','t','amt','night','dusk','dawn','flash','wind','bloomK','W1','W2','W3','tint'])U[k]=gl.getUniformLocation(prog,k);
+ for(const k of ['T','R','t','amt','wx','night','dusk','dawn','flash','wind','bloomK','W1','W2','W3','tint'])U[k]=gl.getUniformLocation(prog,k);
  tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tex);
  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
@@ -151,7 +151,7 @@ function frame(src,scene){
   if(now>nextBolt){if(nextBolt&&Math.random()<.5)flashT=now;nextBolt=now+8+Math.random()*16}}
  const fl=Math.max(0,1-(now-flashT)*4)*(now-flashT<.6?(Math.sin((now-flashT)*40)>0?1:.4):0);
  gl.viewport(0,0,cv.width,cv.height);
- gl.uniform1i(U.T,0);gl.uniform2f(U.R,cv.width,cv.height);gl.uniform1f(U.t,now);gl.uniform1f(U.amt,amt);
+ gl.uniform1i(U.T,0);gl.uniform2f(U.R,cv.width,cv.height);gl.uniform1f(U.t,now);gl.uniform1f(U.amt,amt);gl.uniform1f(U.wx,scene.level>=2?.6:.3);   // weather stays in the background: 30% by default, 60% on High
  gl.uniform1f(U.night,s.night);gl.uniform1f(U.dusk,s.dusk);gl.uniform1f(U.dawn,s.dawn);gl.uniform1f(U.flash,fl);gl.uniform1f(U.wind,zc[4]);
  gl.uniform1f(U.bloomK,room?.6:1);gl.uniform4fv(U.W1,w1);gl.uniform4fv(U.W2,w2);gl.uniform4fv(U.W3,room?[0,0,0,0]:w3);gl.uniform3fv(U.tint,room?[1.04,.98,.92]:zc[3]);
  gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
