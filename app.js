@@ -387,6 +387,6 @@ if('serviceWorker' in navigator&&location.protocol==='https:'){
  let swap=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!running&&!swap&&navigator.serviceWorker.controller){swap=true;location.reload()}});
 }
 // Console helpers for testing: asterraDebug.wild(id,level) meets a chosen wild Terra.
-window.asterraDebug={wild:(id,lv)=>ex&&ex.testWild(id,lv||10),cards:n=>ex&&ex.testCards(n),join:(id,lv)=>ex&&ex.testJoin(id,lv||8),hud:()=>readHud(),battle:()=>ex&&readBattle()};
+window.asterraDebug={wild:(id,lv)=>ex&&ex.testWild(id,lv||10),cards:n=>ex&&ex.testCards(n),join:(id,lv)=>ex&&ex.testJoin(id,lv||8),travel:z=>ex&&ex.testTravel(z),hud:()=>readHud(),battle:()=>ex&&readBattle()};
 boot();
 }
