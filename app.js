@@ -99,7 +99,7 @@ function fxScene(){const h=lastHud;if(!h||!h.fx)return null;
  const z=window.fxZone!=null?window.fxZone:h.zone;return kind?{zone:z,kind,level:h.fx}:null}
 function updateHud(){
  const h=readHud();if(!h)return;lastHud=h;
- document.body.classList.toggle('touchmenu',touchMenuOn());
+ {const on=touchMenuOn();if(on!==document.body.classList.contains('touchmenu')){document.body.classList.toggle('touchmenu',on);requestAnimationFrame(placeBattleBack)}}
  const key=JSON.stringify(h);if(key===hudKey)return;hudKey=key;
  const show=h.view>0;document.body.classList.toggle('hud',show);
  $('actA').textContent=show&&h.action?h.action:'';
@@ -171,7 +171,12 @@ function updateBattle(){
    return `<div class="${cls}" data-i="${i}">${extra}<span class="on1">${esc(o.label||'—')}</span>${sub?`<span class="sub">${sub}</span>`:''}</div>`}).join('');
  }
  for(const el of m.children)el.classList.toggle('sel',+el.dataset.i===b.cursor);
+ $('bBack').classList.toggle('off',!b.canBack);placeBattleBack();
 }
+// Touch-menu battles: the options sit bottom right and a Back button waits just to their left.
+function placeBattleBack(){const bb=$('bBack'),r=$('bMenu').getBoundingClientRect();if(!r.width)return;
+ bb.style.left=Math.round(r.left-bb.offsetWidth-8)+'px';bb.style.top=Math.round(r.top+r.height/2-bb.offsetHeight/2)+'px';}
+$('bBack').addEventListener('pointerdown',e=>{if(!ex)return;e.preventDefault();e.stopPropagation();unlockAudio();haptic();ex.battleTap(-2)});
 $('bMenu').addEventListener('pointerdown',e=>{const el=e.target.closest('.opt');if(!el||!ex)return;e.preventDefault();unlockAudio();haptic();ex.battleTap(+el.dataset.i)});
 
 // ---------- full-resolution Terra art ----------
@@ -262,7 +267,7 @@ function gestureEnd(g,x,y){
  const c=$('screen').getBoundingClientRect();if(!ex||x<c.left||x>c.right||y<c.top||y>c.bottom)return;
  if(ex.tap(Math.floor((x-c.left)/c.width*416),Math.floor((y-c.top)/c.height*192)))haptic();
 }
-addEventListener('pointerdown',e=>{if(!document.body.classList.contains('touchmenu')||e.target.closest('#menu,#menuBtn,#backBtn,#bMenu,#party'))return;
+addEventListener('pointerdown',e=>{if(!document.body.classList.contains('touchmenu')||e.target.closest('#menu,#menuBtn,#backBtn,#bBack,#bMenu,#party'))return;
  unlockAudio();gest.set(e.pointerId,{x:e.clientX,y:e.clientY})},{passive:true});
 const pad=$('pad');
 pad.addEventListener('pointerdown',e=>{if(e.target.closest('#menuBtn'))return;
@@ -413,3 +418,4 @@ if('serviceWorker' in navigator&&location.protocol==='https:'){
 window.asterraDebug={wild:(id,lv)=>ex&&ex.testWild(id,lv||10),cards:n=>ex&&ex.testCards(n),join:(id,lv)=>ex&&ex.testJoin(id,lv||8),travel:z=>ex&&ex.testTravel(z),place:(x,y)=>ex&&ex.testPlace(x,y),keeper:(z,i)=>ex&&ex.testKeeper(z,i),cosmetics:t=>ex&&ex.testCosmetics(t),relay:()=>ex&&ex.testRelay(),hud:()=>readHud(),battle:()=>ex&&readBattle()};
 boot();
 }
+addEventListener('resize',()=>requestAnimationFrame(placeBattleBack));

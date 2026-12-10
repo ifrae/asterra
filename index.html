@@ -66,6 +66,10 @@ body.landscape #menuBtn{left:50%;transform:translateX(-50%);top:calc(var(--st) +
 body.keyboard #pad>.ctl:not(#menuBtn){display:none}
 #backBtn{display:none;pointer-events:auto;position:absolute;left:calc(var(--sl,0px) + 8px);top:calc(var(--st,0px) + 4px);height:26px;padding:0 14px;border-radius:15px;font-size:13px;opacity:.85}
 body.touchmenu #pad>.ctl:not(#menuBtn){display:none}body.touchmenu #backBtn{display:flex}
+#bBack{display:none;position:fixed;pointer-events:auto;align-items:center;justify-content:center;padding:0 12px;height:calc(40px*var(--hs,1))}
+#bBack.off{opacity:.4}
+body.landscape.touchmenu #bMenu{left:auto;right:calc(var(--gr,0px) + 18px);transform:none;bottom:calc(var(--sb,0px) + 18px)}
+body.landscape.touchmenu.battle #bBack{display:flex}body.landscape.touchmenu.battle #backBtn{display:none}
 
 /* HUD widgets (field and rooms) */
 #hud{position:absolute;inset:0;pointer-events:none;display:none;font-size:calc(12px*var(--hs,1))}
@@ -212,6 +216,7 @@ input[type=range]{width:150px;accent-color:var(--accent)}
   <div class="bcard" id="bFoe"><div class="bhead"><span class="btag" id="fTag">WILD</span><span class="bname" id="fName"></span><span class="btypes" id="fType"></span><span class="blv" id="fLv"></span></div><div class="bhp"><b id="fBar"></b></div><div class="bmeta"><span class="next" id="fNext"></span><span class="pips" id="fTeam"></span></div></div>
   <div id="bLog" aria-live="polite"></div>
   <div id="bMenu"></div>
+  <div class="opt back" id="bBack">&lsaquo; Back</div>
  </div>
  <div id="pad">
   <div class="ctl" id="dpad" data-dpad="1"><svg class="cross" viewBox="0 0 150 150" aria-hidden="true"><path class="base" d="M62 1h26a12 12 0 0 1 12 12v37h37a12 12 0 0 1 12 12v26a12 12 0 0 1-12 12h-37v37a12 12 0 0 1-12 12h-26a12 12 0 0 1-12-12v-37h-37a12 12 0 0 1-12-12v-26a12 12 0 0 1 12-12h37v-37a12 12 0 0 1 12-12z"/><path class="hu" d="M62 1h26a12 12 0 0 1 12 12v37h-50v-37a12 12 0 0 1 12-12z"/><path class="hd" d="M50 100h50v37a12 12 0 0 1-12 12h-26a12 12 0 0 1-12-12z"/><path class="hl" d="M50 50v50h-37a12 12 0 0 1-12-12v-26a12 12 0 0 1 12-12z"/><path class="hr" d="M100 50h37a12 12 0 0 1 12 12v26a12 12 0 0 1-12 12h-37z"/></svg><i class="u"></i><i class="d"></i><i class="l"></i><i class="r"></i></div>
