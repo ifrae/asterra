@@ -4,7 +4,7 @@ const BIT={A:1,B:2,SELECT:4,START:8,RIGHT:16,LEFT:32,UP:64,DOWN:128,R:256,L:512}
 const SAVE_KEY='asterra.save.v1',PREF_KEY='asterra.prefs.v1',SAVE_BYTES=4096;
 const $=id=>document.getElementById(id);
 const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v);return true}catch(e){return false}}};
-let prefs={opacity:70,haptic:true,hideTouch:false};
+let prefs={opacity:70,haptic:true,hideTouch:false,touchMenus:true,uiWorld:100,uiBattle:100};
 // Computers with a mouse and no touch screen start with the touch buttons hidden.
 if(!('ontouchstart' in window)&&matchMedia('(pointer:fine)').matches)prefs.hideTouch=true;
 try{Object.assign(prefs,JSON.parse(store.get(PREF_KEY)||'{}'))}catch(e){}
@@ -55,6 +55,10 @@ function layout(){
  const k=portrait?1:Math.min(1,Math.max(.72,H/400));
  for(const id of ['dpad','face'])$(id).style.transform=k<1?`scale(${k})`:'';
  $('dpad').style.transformOrigin='left bottom';$('face').style.transformOrigin='right bottom';
+ // Separate size sliders for the open-world widgets and the battle panels.
+ for(const [id,pct] of [['hud',prefs.uiWorld],['battle',prefs.uiBattle]]){const q=$(id).style,k2=pct/100,f=Math.max(Math.ceil(9*dpr/10),Math.round(fpx*k2));
+  q.setProperty('--hs',hs*k2);q.setProperty('--fs',f*10/dpr+'px');q.setProperty('--fs2',Math.max(f+1,Math.round(20*dpr/10*k2))*10/dpr+'px');}
+ $('uiWorldVal').textContent=prefs.uiWorld+'%';$('uiBattleVal').textContent=prefs.uiBattle+'%';
  r.setProperty('--alpha',prefs.opacity/100);$('opacityVal').textContent=prefs.opacity+'%';
  document.body.classList.toggle('keyboard',prefs.hideTouch);
  paint();
@@ -95,6 +99,7 @@ function fxScene(){const h=lastHud;if(!h||!h.fx)return null;
  const z=window.fxZone!=null?window.fxZone:h.zone;return kind?{zone:z,kind,level:h.fx}:null}
 function updateHud(){
  const h=readHud();if(!h)return;lastHud=h;
+ document.body.classList.toggle('touchmenu',touchMenuOn());
  const key=JSON.stringify(h);if(key===hudKey)return;hudKey=key;
  const show=h.view>0;document.body.classList.toggle('hud',show);
  $('actA').textContent=show&&h.action?h.action:'';
@@ -246,10 +251,25 @@ function refreshTouch(){
  const dp=$('dpad');dp.className='ctl'+(b&BIT.UP?' on-u':'')+(b&BIT.DOWN?' on-d':'')+(b&BIT.LEFT?' on-l':'')+(b&BIT.RIGHT?' on-r':'');
  for(const el of document.querySelectorAll('#pad [data-k]'))el.classList.toggle('on',!!(b&BIT[el.dataset.k]));
 }
+// Touch menus: on menu screens the buttons hide; a tap picks what is under the finger and a
+// swipe moves the selection. The Back pill stands in for B.
+const MENU_MODES=new Set([0,1,2,4,5,6,7,8,9,10,11,12,14,15,16,17,18,19,20,21,22,23,24,25]);
+function touchMenuOn(){return !!(prefs.touchMenus&&!prefs.hideTouch&&running&&lastHud&&MENU_MODES.has(lastHud.mode))}
+const gest=new Map();
+function gestureEnd(g,x,y){
+ const dx=x-g.x,dy=y-g.y,dist=Math.hypot(dx,dy);
+ if(dist>28){const k=Math.abs(dx)>Math.abs(dy)?(dx>0?'RIGHT':'LEFT'):(dy>0?'DOWN':'UP');latched|=BIT[k];haptic();return}
+ const c=$('screen').getBoundingClientRect();if(!ex||x<c.left||x>c.right||y<c.top||y>c.bottom)return;
+ if(ex.tap(Math.floor((x-c.left)/c.width*416),Math.floor((y-c.top)/c.height*192)))haptic();
+}
+addEventListener('pointerdown',e=>{if(!document.body.classList.contains('touchmenu')||e.target.closest('#menu,#menuBtn,#backBtn,#bMenu,#party'))return;
+ unlockAudio();gest.set(e.pointerId,{x:e.clientX,y:e.clientY})},{passive:true});
 const pad=$('pad');
-pad.addEventListener('pointerdown',e=>{if(e.target.closest('#menuBtn'))return;e.preventDefault();unlockAudio();touchMap.set(e.pointerId,bitsAt(e.clientX,e.clientY));refreshTouch()},{passive:false});
+pad.addEventListener('pointerdown',e=>{if(e.target.closest('#menuBtn'))return;
+ if(e.target.closest('#backBtn')){e.preventDefault();latched|=BIT.B;haptic();return}
+e.preventDefault();unlockAudio();touchMap.set(e.pointerId,bitsAt(e.clientX,e.clientY));refreshTouch()},{passive:false});
 addEventListener('pointermove',e=>{if(!touchMap.has(e.pointerId))return;touchMap.set(e.pointerId,bitsAt(e.clientX,e.clientY));refreshTouch()});
-for(const t of ['pointerup','pointercancel'])addEventListener(t,e=>{if(touchMap.delete(e.pointerId))refreshTouch()});
+for(const t of ['pointerup','pointercancel'])addEventListener(t,e=>{const g=gest.get(e.pointerId);if(g){gest.delete(e.pointerId);if(t==='pointerup')gestureEnd(g,e.clientX,e.clientY)}if(touchMap.delete(e.pointerId))refreshTouch()});
 addEventListener('contextmenu',e=>e.preventDefault());
 document.addEventListener('gesturestart',e=>e.preventDefault());
 const KEYS={ArrowUp:'UP',ArrowDown:'DOWN',ArrowLeft:'LEFT',ArrowRight:'RIGHT',KeyW:'UP',KeyS:'DOWN',KeyA:'LEFT',KeyD:'RIGHT',KeyX:'A',KeyK:'A',Space:'A',KeyZ:'B',KeyJ:'B',Escape:'B',Enter:'START',ShiftLeft:'SELECT',ShiftRight:'SELECT',Backspace:'SELECT',KeyQ:'L',KeyE:'R'};
@@ -356,13 +376,15 @@ function loop(now){
 
 // ---------- menu ----------
 const menu=$('menu');
-function openMenu(){menu.classList.add('open');$('opacity').value=prefs.opacity;$('haptic').checked=prefs.haptic;$('hideTouch').checked=prefs.hideTouch;touchMap.clear();refreshTouch()}
+function openMenu(){menu.classList.add('open');$('touchMenus').checked=prefs.touchMenus;$('uiWorld').value=prefs.uiWorld;$('uiBattle').value=prefs.uiBattle;$('opacity').value=prefs.opacity;$('haptic').checked=prefs.haptic;$('hideTouch').checked=prefs.hideTouch;touchMap.clear();refreshTouch()}
 function closeMenu(){menu.classList.remove('open');last=performance.now()}
 $('menuBtn').addEventListener('click',openMenu);$('menuBtn').addEventListener('pointerdown',e=>e.stopPropagation());
 $('resume').addEventListener('click',closeMenu);
 menu.addEventListener('click',e=>{if(e.target===menu)closeMenu()});
 $('opacity').addEventListener('input',e=>{prefs.opacity=+e.target.value;savePrefs();layout()});
 $('haptic').addEventListener('change',e=>{prefs.haptic=e.target.checked;savePrefs()});
+$('touchMenus').addEventListener('change',e=>{prefs.touchMenus=e.target.checked;savePrefs()});
+for(const id of ['uiWorld','uiBattle'])$(id).addEventListener('input',e=>{prefs[id]=+e.target.value;savePrefs();layout()});
 $('hideTouch').addEventListener('change',e=>{prefs.hideTouch=e.target.checked;savePrefs();layout()});
 addEventListener('keydown',e=>{if(e.code==='Escape'&&menu.classList.contains('open'))closeMenu();else if(e.code==='KeyM'&&running)openMenu()});
 const currentSave=()=>mem?new Uint8Array(mem.buffer,ex.saveData(),SAVE_BYTES).slice():null;

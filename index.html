@@ -64,6 +64,8 @@ body.landscape #L{left:calc(var(--sl) + 14px);bottom:calc(var(--sb) + 178px)}
 body.landscape #R{right:calc(var(--sr) + 14px);bottom:calc(var(--sb) + 178px)}
 body.landscape #menuBtn{left:50%;transform:translateX(-50%);top:calc(var(--st) + 2px);width:34px;height:26px;opacity:.35}
 body.keyboard #pad>.ctl:not(#menuBtn){display:none}
+#backBtn{display:none;pointer-events:auto;position:absolute;left:calc(var(--sl,0px) + 8px);top:calc(var(--st,0px) + 4px);height:26px;padding:0 14px;border-radius:15px;font-size:13px;opacity:.85}
+body.touchmenu #pad>.ctl:not(#menuBtn){display:none}body.touchmenu #backBtn{display:flex}
 
 /* HUD widgets (field and rooms) */
 #hud{position:absolute;inset:0;pointer-events:none;display:none;font-size:calc(12px*var(--hs,1))}
@@ -217,6 +219,7 @@ input[type=range]{width:150px;accent-color:var(--accent)}
   <div class="ctl" id="meta"><div class="b pill" data-k="SELECT">SELECT</div><div class="b pill" data-k="START">START</div></div>
   <div class="ctl b sh" id="L" data-k="L">L</div>
   <div class="ctl b sh" id="R" data-k="R">R</div>
+  <div class="b pill" id="backBtn" aria-label="Back">&lsaquo; Back</div>
   <div class="ctl b" id="menuBtn" aria-label="Menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></div>
  </div>
 </div>
@@ -226,6 +229,9 @@ input[type=range]{width:150px;accent-color:var(--accent)}
   <h2 id="menuTitle">Asterra</h2>
   <p>The game saves by itself after captures, wins, travel and rest. Back up your save now and then, especially before clearing your browser data.</p>
   <div class="row"><button class="ui main" id="resume">Back to the game</button></div>
+  <label class="opt">Tap and swipe in menus (hides the buttons there) <input type="checkbox" id="touchMenus" checked></label>
+  <label class="opt">World UI size <span class="rng"><input type="range" id="uiWorld" min="70" max="130" step="5" value="100"><b id="uiWorldVal">100%</b></span></label>
+  <label class="opt">Battle UI size <span class="rng"><input type="range" id="uiBattle" min="70" max="130" step="5" value="100"><b id="uiBattleVal">100%</b></span></label>
   <label class="opt">Button opacity <span class="rng"><input type="range" id="opacity" min="0" max="100" step="5" value="70"><b id="opacityVal">70%</b></span></label>
   <label class="opt">Vibrate on press (Android) <input type="checkbox" id="haptic" checked></label>
   <label class="opt">Hide touch buttons (keyboard or controller) <input type="checkbox" id="hideTouch"></label>
