@@ -131,7 +131,7 @@ let battleKey='',battleMenuKey='';
 // The game's theme drives the page widgets: buttons, D-pad, battle chips, sheets.
 let themeRev=-1;
 function updateTheme(){
- if(!ex||!ex.theme)return;const v=new Uint32Array(mem.buffer,ex.theme(),13);if(v[0]===themeRev)return;themeRev=v[0];
+ if(!ex||!ex.theme)return;const v=new Uint32Array(mem.buffer,ex.theme(),16);if(v[0]===themeRev)return;themeRev=v[0];
  const c=i=>[v[i]>>16&255,v[i]>>8&255,v[i]&255],hex=i=>'#'+v[i].toString(16).padStart(6,'0'),rgb=(i,a)=>`rgba(${c(i).join(',')},${a})`;
  const classic=v[0]&1,r=document.documentElement.style;
  // order: 1 paper, 2 ink, 3 leaf, 4 gold, 5 moss, 6 faint, 7 red, 8 bar, 9 onBar, 10 edge, 11 trough, 12 stripLine
@@ -140,11 +140,14 @@ function updateTheme(){
  set('--ink',classic?'#e8eef6':hex(9));set('--moss',hex(5));set('--petal',classic?'#efb8cc':hex(4));
  set('--accent',classic?'#345678':hex(3));set('--edgeC',classic?'#9dd3d9':hex(12));
  set('--wPaper',rgb(1,.94));set('--wInk',hex(2));set('--wLeaf',hex(3));set('--wGold',hex(4));set('--wMoss',hex(5));set('--wFaint',hex(6));
- set('--wEdge',hex(10));set('--wTrough',hex(11));set('--wLeaf2',classic?hex(3):hex(5));
+ set('--wEdge',hex(10));set('--wTrough',hex(11));set('--wLeaf2',classic||!(v[0]&2)?hex(3):hex(5));
  set('--btn',classic?'rgba(232,238,246,.16)':rgb(1,.62));set('--btnOn',classic?'rgba(239,184,204,.55)':rgb(3,.85));
  set('--line',classic?'rgba(232,238,246,.28)':rgb(12,.75));set('--glow',classic?'transparent':rgb(12,.35));
  set('--chip',classic?'rgba(14,22,40,.78)':rgb(1,.85));set('--chipSel',classic?'rgba(52,86,120,.9)':rgb(3,.92));
  set('--chipLine',classic?'rgba(255,255,255,.14)':rgb(10,.8));set('--sub',classic?'#b8c4d4':rgb(9,.7));
+ set('--wCard',rgb(6,.96));set('--wLine',hex(13));set('--wLip',hex(14));set('--wHi',hex(15));set('--wBar',hex(8));set('--wOnBar',hex(9));
+ if(!classic){set('--btn',rgb(6,.9));set('--btnOn',rgb(3,.95));set('--line',hex(13));set('--ink',hex(2));set('--glow','transparent');set('--chip',rgb(6,.94));set('--chipSel',rgb(3,.95));set('--sub',hex(2))}
+ if(v[0]&2){set('--ink',hex(9));set('--sub',rgb(9,.7))}
  const m=document.querySelector('meta[name=theme-color]');if(m)m.content=classic?'#0d1524':hex(8);
 }
 function updateBattle(){
@@ -444,7 +447,7 @@ if('serviceWorker' in navigator&&location.protocol==='https:'){
  let swap=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!running&&!swap&&navigator.serviceWorker.controller){swap=true;location.reload()}});
 }
 // Console helpers for testing: asterraDebug.wild(id,level) meets a chosen wild Terra.
-window.asterraDebug={wild:(id,lv)=>ex&&ex.testWild(id,lv||10),cards:n=>ex&&ex.testCards(n),join:(id,lv)=>ex&&ex.testJoin(id,lv||8),travel:z=>ex&&ex.testTravel(z),place:(x,y)=>ex&&ex.testPlace(x,y),keeper:(z,i)=>ex&&ex.testKeeper(z,i),cosmetics:t=>ex&&ex.testCosmetics(t),relay:()=>ex&&ex.testRelay(),hud:()=>readHud(),battle:()=>ex&&readBattle()};
+window.asterraDebug={theme:t=>ex&&ex.testTheme(t),wild:(id,lv)=>ex&&ex.testWild(id,lv||10),cards:n=>ex&&ex.testCards(n),join:(id,lv)=>ex&&ex.testJoin(id,lv||8),travel:z=>ex&&ex.testTravel(z),place:(x,y)=>ex&&ex.testPlace(x,y),keeper:(z,i)=>ex&&ex.testKeeper(z,i),cosmetics:t=>ex&&ex.testCosmetics(t),relay:()=>ex&&ex.testRelay(),hud:()=>readHud(),battle:()=>ex&&readBattle()};
 boot();
 }
 addEventListener('resize',()=>requestAnimationFrame(placeBattleBack));
