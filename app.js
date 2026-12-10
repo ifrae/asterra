@@ -45,10 +45,11 @@ function layout(){
  scaleK=Math.max(1,Math.ceil(canvas.width/416));big.width=416*scaleK;big.height=192*scaleK;bigO.width=big.width;bigO.height=big.height;
  bctx.imageSmoothingEnabled=false;boctx.imageSmoothingEnabled=false;ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
  const gl=left+(aw-w)/2,gt=top+(ah-h)/2;gameRect={left:gl,top:gt,width:w,height:h};
+ document.body.classList.toggle('bands',W-w>24||H-h>24);
  // Widgets stay inside both the picture and the safe area.
  const hl=Math.max(gl,sl)+10,hr=Math.max(W-(gl+w),sr)+10,ht=Math.max(gt,st)+8;
  const r=document.documentElement.style;r.setProperty('--hl',hl+'px');r.setProperty('--hr',hr+'px');r.setProperty('--ht',ht+'px');
- r.setProperty('--gt',gt+'px');r.setProperty('--gb',(gt+h)+'px');r.setProperty('--gl',Math.max(gl,sl)+'px');r.setProperty('--gr',Math.max(W-(gl+w),sr)+'px');
+ r.setProperty('--bt',(!portrait&&gt-st>100?st+12:ht)+'px');r.setProperty('--gt',gt+'px');r.setProperty('--gb',(gt+h)+'px');r.setProperty('--gl',Math.max(gl,sl)+'px');r.setProperty('--gr',Math.max(W-(gl+w),sr)+'px');
  const hs=Math.max(portrait?.62:.8,Math.min(1.25,h/360));r.setProperty('--hs',hs);
  // Pixel font sizes land on whole device pixels per font pixel (the font is 10 units tall).
  const fpx=Math.max(Math.ceil(12*dpr/10),Math.round((portrait?15:15*hs)*dpr/10));r.setProperty('--fs',fpx*10/dpr+'px');r.setProperty('--fs2',Math.max(fpx+1,Math.round(20*dpr/10))*10/dpr+'px');
@@ -57,7 +58,7 @@ function layout(){
  $('dpad').style.transformOrigin='left bottom';$('face').style.transformOrigin='right bottom';
  // Separate size sliders for the open-world widgets and the battle panels.
  for(const [id,pct] of [['hud',prefs.uiWorld],['battle',prefs.uiBattle]]){const q=$(id).style,k2=pct/100,f=Math.max(Math.ceil(9*dpr/10),Math.round(fpx*k2));
-  q.setProperty('--hs',hs*k2);q.setProperty('--fs',f*10/dpr+'px');q.setProperty('--fs2',Math.max(f+1,Math.round(20*dpr/10*k2))*10/dpr+'px');}
+  q.setProperty('--hs',Math.max(hs*k2,portrait?0:f*10/dpr/15));q.setProperty('--fs',f*10/dpr+'px');q.setProperty('--fs2',Math.max(f+1,Math.round(20*dpr/10*k2))*10/dpr+'px');}
  $('uiWorldVal').textContent=prefs.uiWorld+'%';$('uiBattleVal').textContent=prefs.uiBattle+'%';
  r.setProperty('--alpha',prefs.opacity/100);$('opacityVal').textContent=prefs.opacity+'%';
  document.body.classList.toggle('keyboard',prefs.hideTouch);
@@ -174,8 +175,11 @@ function updateBattle(){
  $('bBack').classList.toggle('off',!b.canBack);placeBattleBack();
 }
 // Touch-menu battles: the options sit bottom right and a Back button waits just to their left.
-function placeBattleBack(){const bb=$('bBack'),r=$('bMenu').getBoundingClientRect();if(!r.width)return;
- bb.style.left=Math.round(r.left-bb.offsetWidth-8)+'px';bb.style.top=Math.round(r.top+r.height/2-bb.offsetHeight/2)+'px';}
+function placeBattleBack(){const bb=$('bBack'),r=$('bMenu').getBoundingClientRect(),lg=$('bLog');
+ if(!document.body.classList.contains('landscape')){lg.style.cssText=''}
+ else if(r.width)Object.assign(lg.style,{position:'fixed',left:Math.round(r.left)+'px',width:Math.round(r.width)+'px',boxSizing:'border-box',top:'auto',bottom:Math.round(innerHeight-r.top+6)+'px',transform:'none'});
+ if(!r.width)return;
+ bb.style.left=Math.round(r.right+6)+'px';bb.style.top=Math.round(r.top)+'px';bb.style.height=Math.round(r.height)+'px';}
 $('bBack').addEventListener('pointerdown',e=>{if(!ex)return;e.preventDefault();e.stopPropagation();unlockAudio();haptic();ex.battleTap(-2)});
 $('bMenu').addEventListener('pointerdown',e=>{const el=e.target.closest('.opt');if(!el||!ex)return;e.preventDefault();unlockAudio();haptic();ex.battleTap(+el.dataset.i)});
 
@@ -261,20 +265,40 @@ function refreshTouch(){
 const MENU_MODES=new Set([0,1,2,4,5,6,7,8,9,10,11,12,14,15,16,17,18,19,20,21,22,23,24,25]);
 function touchMenuOn(){return !!(prefs.touchMenus&&!prefs.hideTouch&&running&&lastHud&&MENU_MODES.has(lastHud.mode))}
 const gest=new Map();
-function gestureEnd(g,x,y){
- const dx=x-g.x,dy=y-g.y,dist=Math.hypot(dx,dy);
- if(dist>28){const k=Math.abs(dx)>Math.abs(dy)?(dx>0?'RIGHT':'LEFT'):(dy>0?'DOWN':'UP');latched|=BIT[k];haptic();return}
+// Menus scroll like lists: drag a finger up to go down the list (one row per row-height dragged),
+// flick to keep going, swipe sideways for the next or previous page. Steps are queued and fed
+// one every other game frame so none are lost.
+let pulses=[],pulseGap=false;
+function pulse(k,n){for(let i=0;i<n&&pulses.length<14;i++)pulses.push(BIT[k])}
+function feedPulse(){if(!pulses.length){pulseGap=false;return}if(pulseGap){pulseGap=false;return}latched|=pulses.shift();pulseGap=true}
+function rowStep(){const c=$('screen').getBoundingClientRect();return Math.max(20,c.height/192*17)}
+function gestureMove(g,x,y,t){
+ const dx=x-g.x,dy=y-g.y;
+ if(!g.axis&&Math.hypot(dx,dy)>12)g.axis=Math.abs(dy)>=Math.abs(dx)?'v':'h';
+ g.hist.push([t,y]);while(g.hist.length>2&&t-g.hist[0][0]>90)g.hist.shift();
+ if(g.axis!=='v')return;
+ const n=Math.trunc(-dy/rowStep())-g.n;
+ if(n){pulse(n>0?'DOWN':'UP',Math.abs(n));g.n+=n;haptic()}
+}
+function gestureEnd(g,x,y,t){
+ const dx=x-g.x,dy=y-g.y;
+ if(g.axis==='v'){const h=g.hist[0],v=h&&t>h[0]?(y-h[1])/(t-h[0]):0;   // px per ms, + is finger down
+  if(Math.abs(v)>.45){pulse(v<0?'DOWN':'UP',Math.min(8,Math.round(Math.abs(v)*4)));haptic()}
+  else if(!g.n&&Math.abs(dy)>24){pulse(dy<0?'DOWN':'UP',1);haptic()}
+  return}
+ if(g.axis==='h'){if(Math.abs(dx)>28){pulse(dx<0?'RIGHT':'LEFT',1);haptic()}return}
  const c=$('screen').getBoundingClientRect();if(!ex||x<c.left||x>c.right||y<c.top||y>c.bottom)return;
  if(ex.tap(Math.floor((x-c.left)/c.width*416),Math.floor((y-c.top)/c.height*192)))haptic();
 }
 addEventListener('pointerdown',e=>{if(!document.body.classList.contains('touchmenu')||e.target.closest('#menu,#menuBtn,#backBtn,#bBack,#bMenu,#party'))return;
- unlockAudio();gest.set(e.pointerId,{x:e.clientX,y:e.clientY})},{passive:true});
+ unlockAudio();gest.set(e.pointerId,{x:e.clientX,y:e.clientY,n:0,axis:'',hist:[[e.timeStamp,e.clientY]]})},{passive:true});
+addEventListener('pointermove',e=>{const g=gest.get(e.pointerId);if(g)gestureMove(g,e.clientX,e.clientY,e.timeStamp)},{passive:true});
 const pad=$('pad');
 pad.addEventListener('pointerdown',e=>{if(e.target.closest('#menuBtn'))return;
  if(e.target.closest('#backBtn')){e.preventDefault();latched|=BIT.B;haptic();return}
 e.preventDefault();unlockAudio();touchMap.set(e.pointerId,bitsAt(e.clientX,e.clientY));refreshTouch()},{passive:false});
 addEventListener('pointermove',e=>{if(!touchMap.has(e.pointerId))return;touchMap.set(e.pointerId,bitsAt(e.clientX,e.clientY));refreshTouch()});
-for(const t of ['pointerup','pointercancel'])addEventListener(t,e=>{const g=gest.get(e.pointerId);if(g){gest.delete(e.pointerId);if(t==='pointerup')gestureEnd(g,e.clientX,e.clientY)}if(touchMap.delete(e.pointerId))refreshTouch()});
+for(const t of ['pointerup','pointercancel'])addEventListener(t,e=>{const g=gest.get(e.pointerId);if(g){gest.delete(e.pointerId);if(t==='pointerup')gestureEnd(g,e.clientX,e.clientY,e.timeStamp)}if(touchMap.delete(e.pointerId))refreshTouch()});
 addEventListener('contextmenu',e=>e.preventDefault());
 document.addEventListener('gesturestart',e=>e.preventDefault());
 const KEYS={ArrowUp:'UP',ArrowDown:'DOWN',ArrowLeft:'LEFT',ArrowRight:'RIGHT',KeyW:'UP',KeyS:'DOWN',KeyA:'LEFT',KeyD:'RIGHT',KeyX:'A',KeyK:'A',Space:'A',KeyZ:'B',KeyJ:'B',Escape:'B',Enter:'START',ShiftLeft:'SELECT',ShiftRight:'SELECT',Backspace:'SELECT',KeyQ:'L',KeyE:'R'};
@@ -368,14 +392,16 @@ async function boot(){
  }catch(e){console.error(e);setLoad('The game could not start here: '+(e.message||e)+'. Try reloading, or a newer browser.',0)}
 }
 let last=0,acc=0;const FRAME=1000/59.83;
+const amb=$('amb'),actxA=amb.getContext('2d');let ambN=0;
+function ambient(){if(!document.body.classList.contains('bands')||(ambN++&3))return;actxA.drawImage(canvas,0,0,amb.width,amb.height)}
 function loop(now){
  requestAnimationFrame(loop);
  if(!running||document.hidden||$('menu').classList.contains('open')){last=now;return}
  acc+=Math.min(100,now-last);last=now;
  let steps=0;framed=false;
- while(acc>=FRAME&&steps<4){pollPads();keys16[0]=0x3ff&~(touchKeys|keyKeys|padKeys|latched);latched=0;ex.step();pollMailbox();acc-=FRAME;steps++}
+ while(acc>=FRAME&&steps<4){pollPads();feedPulse();keys16[0]=0x3ff&~(touchKeys|keyKeys|padKeys|latched);latched=0;ex.step();pollMailbox();acc-=FRAME;steps++}
  if(steps>=4)acc=0;
- if(framed){paint();updateTheme();updateHud();updateBattle();checkWants()}
+ if(framed){paint();ambient();updateTheme();updateHud();updateBattle();checkWants()}
  AsterraFX.frame(canvas,fxScene());
 }
 
