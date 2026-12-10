@@ -162,7 +162,7 @@ function updateBattle(){
  $('fType').innerHTML=b.known?chip(b.t1)+(b.t2!==b.t1?' '+chip(b.t2):''):'<span class="tchip unk" title="Beat one to learn its type">???</span>';
  $('fTeam').innerHTML=b.foeCount>1?Array.from({length:b.foeCount},(_,i)=>`<i class="${i>=b.foeIndex?'on':''}"></i>`).join(''):'';
  const nx=$('fNext');nx.textContent=b.phase===1?'Next: HEAVY hit':b.phase===2?'Next: resting':'Next: quick hit';nx.className='next'+(b.phase===1?' heavy':'');
- $('bLog').textContent=b.log;
+ if($('bLog').textContent!==b.log){$('bLog').textContent=b.log;requestAnimationFrame(placeBattleBack)}
  const m=$('bMenu'),grid=b.menu===1||b.menu===2||b.menu===4?'g2':'g3';m.className=grid;
  const mk=JSON.stringify([b.menu,b.opts,b.canBack]);
  if(mk!==battleMenuKey){battleMenuKey=mk;
@@ -183,7 +183,13 @@ function updateBattle(){
 // Touch-menu battles: the options sit bottom right and a Back button waits just to their left.
 function placeBattleBack(){const bb=$('bBack'),r=$('bMenu').getBoundingClientRect(),lg=$('bLog');
  if(!document.body.classList.contains('landscape')){lg.style.cssText=''}
- else if(r.width)Object.assign(lg.style,{position:'fixed',left:Math.round(r.left)+'px',width:Math.round(r.width)+'px',boxSizing:'border-box',top:'auto',bottom:Math.round(innerHeight-r.top+6)+'px',transform:'none'});
+ else{// Landscape: the open sky between the two HP panels, under the menu button, so no Terra is covered.
+  const a=$('bYou').getBoundingClientRect(),c=$('bFoe').getBoundingClientRect(),gap=c.left-a.right-20;
+  if(a.width&&gap>=150){Object.assign(lg.style,{position:'fixed',left:Math.round(a.right+10)+'px',width:Math.round(gap)+'px',boxSizing:'border-box',top:Math.round(a.top)+'px',bottom:'auto',
+    height:Math.round(Math.max(a.height,c.height))+'px',minHeight:'0',transform:'none',display:'flex',alignItems:'center',justifyContent:'center',overflow:'hidden',fontSize:''});
+   // Long lines shrink until they fit the box.
+   for(let k=1;k>.6&&lg.scrollHeight>lg.clientHeight+1;k-=.08)lg.style.fontSize=k.toFixed(2)+'em';}
+  else if(r.width)Object.assign(lg.style,{position:'fixed',left:Math.round(r.left)+'px',width:Math.round(r.width)+'px',boxSizing:'border-box',top:'auto',bottom:Math.round(innerHeight-r.top+6)+'px',transform:'none',fontSize:'',height:'',display:'',minHeight:''});}
  if(!r.width)return;
  bb.style.left=Math.round(r.right+6)+'px';bb.style.top=Math.round(r.top)+'px';bb.style.height=Math.round(r.height)+'px';}
 $('bBack').addEventListener('pointerdown',e=>{if(!ex)return;e.preventDefault();e.stopPropagation();unlockAudio();haptic();ex.battleTap(-2)});
