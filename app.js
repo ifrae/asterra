@@ -121,9 +121,9 @@ const tbar=id=>{const t=ex.types?ex.types(id):0,a=t>>4,c=t&15;return `<u class="
 const chip=t=>`<span class="tchip" style="background:${TCOL[t]}">${TYPES[t]}</span>`;
 const hpCol=f=>f>.5?'#5fd08a':f>.2?'#f0cc5c':'#ec5f78';
 function readBattle(){
- const v=new Int32Array(mem.buffer,ex.battle(),73);if(!v[0])return null;
+ const v=new Int32Array(mem.buffer,ex.battle(),75);if(!v[0])return null;
  const b={menu:v[1],cursor:v[2],count:v[3],canBack:v[4],kind:v[5],foe:v[6],flv:v[7],fhp:v[8],fmax:v[9],known:v[10],t1:v[11],t2:v[12],shiny:v[13],lead:v[14],lv:v[15],hp:v[16],hpMax:v[17],charge:v[18],xp:v[19],phase:v[20],foeCount:v[21],foeIndex:v[22],
-  foeName:cstr(v[24]),leadName:cstr(v[25]),title:cstr(v[26]),log:cstr(v[27]),yGender:v[70],fGender:v[71],boost:v[72],opts:[]};
+  foeName:cstr(v[24]),leadName:cstr(v[25]),title:cstr(v[26]),log:cstr(v[27]),yGender:v[70],fGender:v[71],boost:v[72],myStatus:v[73],foeStatus:v[74],opts:[]};
  for(let i=0;i<b.count;i++)b.opts.push({id:v[28+i],type:v[34+i],mul:v[40+i],cost:v[46+i],off:v[52+i],label:cstr(v[58+i]),sub:cstr(v[64+i])});
  return b;
 }
@@ -155,14 +155,16 @@ const SEX={1:['.XXX.','X...X','X...X','X...X','.XXX.','..X..','XXXXX','..X..','.
 function sexIcon(g){const m=SEX[g];if(!m)return '';const c=g===1?'#e0609a':'#3b82d6',s=14/m.length;let r='';
  m.forEach((row,y)=>{for(let x=0;x<row.length;x++)if(row[x]==='X')r+=`<rect x="${x}" y="${y}" width="1" height="1"/>`});
  return `<svg width="${m[0].length*s}" height="${m.length*s}" viewBox="0 0 ${m[0].length} ${m.length}" shape-rendering="crispEdges" fill="${c}">${r}</svg>`}
+const ST=[null,['BURN','#e0662f'],['PSN','#9a4fc4'],['CHILL','#4fb2d8'],['JOLT','#d9b021'],['DAZE','#8c7a6a']];
+function stChip(s){const c=ST[s];return c?`<span class="stchip" style="background:${c[1]}">${c[0]}</span>`:''}
 function updateBattle(){
  const b=readBattle();document.body.classList.toggle('battle',!!b);if(!b){battleKey='';return}
  const key=JSON.stringify(b);if(key===battleKey)return;battleKey=key;
- $('yName').textContent=b.leadName;$('ySex').innerHTML=sexIcon(b.yGender);{const t=ex.types?ex.types(b.lead):0,a=t>>4,c=t&15;$('yType').innerHTML=t?chip(a)+(c!==a?' '+chip(c):''):''}$('yLv').textContent='Lv '+b.lv;
+ $('yName').textContent=b.leadName;$('ySex').innerHTML=sexIcon(b.yGender);$('ySt').innerHTML=stChip(b.myStatus);{const t=ex.types?ex.types(b.lead):0,a=t>>4,c=t&15;$('yType').innerHTML=t?chip(a)+(c!==a?' '+chip(c):''):''}$('yLv').textContent='Lv '+b.lv;
  const yf=b.hpMax?b.hp/b.hpMax:0;Object.assign($('yBar').style,{width:yf*100+'%',background:hpCol(yf)});
  $('yHp').textContent=`HP ${b.hp}/${b.hpMax}`;$('yChg').innerHTML=[0,1,2].map(i=>`<i class="${i<b.charge?'on':''}"></i>`).join('');$('yXp').style.width=b.xp+'%';
  $('fTag').textContent=['WILD','WARDEN','COACH','TOWER'][b.kind]||'WILD';
- $('fName').textContent=(b.shiny?'✦ ':'')+b.foeName;$('fSex').innerHTML=sexIcon(b.fGender);$('fLv').textContent='Lv '+b.flv;
+ $('fName').textContent=(b.shiny?'✦ ':'')+b.foeName;$('fSex').innerHTML=sexIcon(b.fGender);$('fSt').innerHTML=stChip(b.foeStatus);$('fLv').textContent='Lv '+b.flv;
  const ff=b.fmax?b.fhp/b.fmax:0;Object.assign($('fBar').style,{width:ff*100+'%',background:hpCol(ff)});
  $('fType').innerHTML=b.known?chip(b.t1)+(b.t2!==b.t1?' '+chip(b.t2):''):'<span class="tchip unk" title="Beat one to learn its type">???</span>';
  $('fTeam').innerHTML=b.foeCount>1?Array.from({length:b.foeCount},(_,i)=>`<i class="${i>=b.foeIndex?'on':''}"></i>`).join(''):'';
@@ -174,7 +176,7 @@ function updateBattle(){
   m.innerHTML=b.opts.map((o,i)=>{
    if(b.menu===4&&!o.id)return '';
    let cls='opt'+(o.off?' off':''),extra='',sub=esc(o.sub);
-   if(b.menu===1){extra=`<span class="stripe" style="background:${TCOL[o.type]||'#888'}"></span>`;
+   if(b.menu===1){cls+=' mv';extra=`<span class="stripe" style="background:${TCOL[o.type]||'#888'}"></span>`;
     if(o.mul){cls+=' hasmul';extra+=o.mul<0?'<span class="mul mu">?</span>':`<span class="mul m${o.mul}">${MULS[o.mul]}</span>`}
     if(o.cost)sub+=`<span class="cost">${'<i></i>'.repeat(o.cost)}</span>`;if(o.id){cls+=' canboost';extra+='<span class="boost">⇡</span>'}}
    if(b.menu===4&&o.id){cls+=' mon';extra=`<img src="icons/${String(o.id).padStart(3,'0')}.webp" alt="" onerror="this.onerror=null;this.src='art/${String(o.id).padStart(3,'0')}.webp'">`;
@@ -551,7 +553,7 @@ if('serviceWorker' in navigator&&location.protocol==='https:'){
  let swap=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!running&&!swap&&navigator.serviceWorker.controller){swap=true;location.reload()}});
 }
 // Console helpers for testing: asterraDebug.wild(id,level) meets a chosen wild Terra.
-window.asterraDebug={theme:t=>ex&&ex.testTheme(t),wild:(id,lv)=>ex&&ex.testWild(id,lv||10),cards:n=>ex&&ex.testCards(n),join:(id,lv)=>ex&&ex.testJoin(id,lv||8),travel:z=>ex&&ex.testTravel(z),place:(x,y)=>ex&&ex.testPlace(x,y),keeper:(z,i)=>ex&&ex.testKeeper(z,i),cosmetics:t=>ex&&ex.testCosmetics(t),relay:()=>ex&&ex.testRelay(),hud:()=>readHud(),battle:()=>ex&&readBattle(),egg:id=>ex&&ex.testEgg(id),learn:(id,lv)=>ex&&ex.testLearn(id,lv||12)};
+window.asterraDebug={theme:t=>ex&&ex.testTheme(t),wild:(id,lv)=>ex&&ex.testWild(id,lv||10),cards:n=>ex&&ex.testCards(n),join:(id,lv)=>ex&&ex.testJoin(id,lv||8),travel:z=>ex&&ex.testTravel(z),place:(x,y)=>ex&&ex.testPlace(x,y),keeper:(z,i)=>ex&&ex.testKeeper(z,i),cosmetics:t=>ex&&ex.testCosmetics(t),relay:()=>ex&&ex.testRelay(),hud:()=>readHud(),battle:()=>ex&&readBattle(),egg:id=>ex&&ex.testEgg(id),status:(a,b)=>ex&&ex.testStatus(a,b),learn:(id,lv)=>ex&&ex.testLearn(id,lv||12)};
 boot();
 }
 addEventListener('resize',()=>requestAnimationFrame(placeBattleBack));
