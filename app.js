@@ -100,7 +100,7 @@ function fxScene(){const h=lastHud;if(!h||!h.fx)return null;
  const z=window.fxZone!=null?window.fxZone:h.zone;return kind?{zone:z,kind,level:h.fx}:null}
 function updateHud(){
  const h=readHud();if(!h)return;lastHud=h;
- if(ex.setTouchUI)ex.setTouchUI(prefs.touchMenus&&!prefs.hideTouch?1:0);
+ if(ex.setTouchUI)ex.setTouchUI(prefs.touchMenus?1:0);
  {const on=touchMenuOn();if(on!==document.body.classList.contains('touchmenu')){document.body.classList.toggle('touchmenu',on);requestAnimationFrame(placeBattleBack)}}
  const key=JSON.stringify(h);if(key===hudKey)return;hudKey=key;
  const show=h.view>0;document.body.classList.toggle('hud',show);
@@ -275,7 +275,7 @@ function refreshTouch(){
 // Touch menus: on menu screens the buttons hide; a tap picks what is under the finger and a
 // swipe moves the selection. The Back pill stands in for B.
 const MENU_MODES=new Set([0,1,2,4,5,6,7,8,9,10,11,12,14,15,16,17,18,19,20,21,22,23,24,25,26,27]);
-function touchMenuOn(){return !!(prefs.touchMenus&&!prefs.hideTouch&&running&&lastHud&&MENU_MODES.has(lastHud.mode))}
+function touchMenuOn(){return !!(prefs.touchMenus&&running&&lastHud&&MENU_MODES.has(lastHud.mode))}
 const gest=new Map();
 // Menus scroll like lists: drag a finger up to go down the list (one row per row-height dragged),
 // flick to keep going, swipe sideways for the next or previous page. Steps are queued and fed
@@ -302,7 +302,7 @@ function gestureEnd(g,x,y,t){
  const c=$('screen').getBoundingClientRect();if(!ex||x<c.left||x>c.right||y<c.top||y>c.bottom)return;
  if(ex.tap(Math.floor((x-c.left)/c.width*416),Math.floor((y-c.top)/c.height*192)))haptic();
 }
-addEventListener('pointerdown',e=>{if(!document.body.classList.contains('touchmenu')||e.target.closest('#menu,#menuBtn,#backBtn,#bBack,#bMenu,#party'))return;
+addEventListener('pointerdown',e=>{if(e.button>0||!document.body.classList.contains('touchmenu')||e.target.closest('#menu,#menuBtn,#backBtn,#bBack,#bMenu,#party'))return;
  unlockAudio();gest.set(e.pointerId,{x:e.clientX,y:e.clientY,n:0,axis:'',hist:[[e.timeStamp,e.clientY]]})},{passive:true});
 addEventListener('pointermove',e=>{const g=gest.get(e.pointerId);if(g)gestureMove(g,e.clientX,e.clientY,e.timeStamp)},{passive:true});
 const pad=$('pad');
@@ -446,6 +446,22 @@ $('pickSave').addEventListener('click',()=>$('saveFile').click());
 $('saveFile').addEventListener('change',async e=>{const f=e.target.files[0];if(f)restore(new Uint8Array(await f.arrayBuffer()))});
 $('useCode').addEventListener('click',()=>{try{restore(unb64($('saveCode').value.trim()))}catch(e){toast('That save code is not complete')}});
 $('fullscreen').addEventListener('click',()=>{const el=document.documentElement;(el.requestFullscreen||el.webkitRequestFullscreen||(()=>Promise.reject())).call(el).catch(()=>toast('Full screen is not available here. On iPhone, add it to your Home Screen'));closeMenu()});
+
+// ---------- mouse (computers) ----------
+// Hover selects a row, a click opens it, the wheel scrolls lists. In the field a left
+// click talks or picks up (A); a right click opens the kit, and backs out of any menu.
+const FIELDISH=new Set([3,13]);
+function screenXY(e){const c=canvas.getBoundingClientRect();if(e.clientX<c.left||e.clientX>c.right||e.clientY<c.top||e.clientY>c.bottom)return null;return [Math.floor((e.clientX-c.left)/c.width*416),Math.floor((e.clientY-c.top)/c.height*192)]}
+addEventListener('pointermove',e=>{if(e.pointerType!=='mouse'||!ex||!running||e.buttons)return;const p=screenXY(e);const k=p&&ex.hover?ex.hover(p[0],p[1]):0;canvas.style.cursor=k?'pointer':''},{passive:true});
+addEventListener('wheel',e=>{if(!running||!lastHud||!MENU_MODES.has(lastHud.mode)||lastHud.mode===8||e.target.closest('#menu'))return;e.preventDefault();wheelAcc+=e.deltaY;const n=Math.trunc(wheelAcc/60);if(n){pulse(n>0?'DOWN':'UP',Math.min(4,Math.abs(n)));wheelAcc-=n*60}},{passive:false});
+let wheelAcc=0;
+// Number keys pick battle options (1 = first button).
+addEventListener('keydown',e=>{if(!running||!ex||!lastHud||lastHud.mode!==8||!/^Digit[1-6]$/.test(e.code)||$('menu').classList.contains('open'))return;const el=document.querySelector('#bMenu .opt[data-i="'+(+e.code.slice(5)-1)+'"]');if(el){e.preventDefault();unlockAudio();ex.battleTap(+el.dataset.i)}});
+addEventListener('mousedown',e=>{if(!running||!ex||!lastHud||e.target.closest('#menu,#menuBtn,#bMenu,#bBack,#party,button,input,label'))return;
+ const m=lastHud.mode;
+ if(e.button===2){unlockAudio();latched|=FIELDISH.has(m)&&lastHud.view?BIT.START:BIT.B;return}
+ if(e.button===0&&FIELDISH.has(m)&&!document.body.classList.contains('touchmenu')&&screenXY(e)){unlockAudio();latched|=BIT.A}
+});
 
 // ---------- cloud save ----------
 // When the game runs as a Claude artifact, each signed-in player's save is also kept in
