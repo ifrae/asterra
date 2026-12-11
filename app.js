@@ -150,14 +150,19 @@ function updateTheme(){
  if(v[0]&2){set('--ink',hex(9));set('--sub',rgb(9,.7))}
  const m=document.querySelector('meta[name=theme-color]');if(m)m.content=classic?'#0d1524':hex(8);
 }
+// Pixel gender marks drawn on the same grid as the game font.
+const SEX={1:['.XXX.','X...X','X...X','X...X','.XXX.','..X..','XXXXX','..X..','..X..'],2:['....XXX','.....XX','....X.X','.XXX...','X...X..','X...X..','X...X..','.XXX...']};
+function sexIcon(g){const m=SEX[g];if(!m)return '';const c=g===1?'#e0609a':'#3b82d6',s=14/m.length;let r='';
+ m.forEach((row,y)=>{for(let x=0;x<row.length;x++)if(row[x]==='X')r+=`<rect x="${x}" y="${y}" width="1" height="1"/>`});
+ return `<svg width="${m[0].length*s}" height="${m.length*s}" viewBox="0 0 ${m[0].length} ${m.length}" shape-rendering="crispEdges" fill="${c}">${r}</svg>`}
 function updateBattle(){
  const b=readBattle();document.body.classList.toggle('battle',!!b);if(!b){battleKey='';return}
  const key=JSON.stringify(b);if(key===battleKey)return;battleKey=key;
- $('yName').textContent=b.leadName;$('yName').dataset.g=b.yGender;{const t=ex.types?ex.types(b.lead):0,a=t>>4,c=t&15;$('yType').innerHTML=t?chip(a)+(c!==a?' '+chip(c):''):''}$('yLv').textContent='Lv '+b.lv;
+ $('yName').textContent=b.leadName;$('ySex').innerHTML=sexIcon(b.yGender);{const t=ex.types?ex.types(b.lead):0,a=t>>4,c=t&15;$('yType').innerHTML=t?chip(a)+(c!==a?' '+chip(c):''):''}$('yLv').textContent='Lv '+b.lv;
  const yf=b.hpMax?b.hp/b.hpMax:0;Object.assign($('yBar').style,{width:yf*100+'%',background:hpCol(yf)});
  $('yHp').textContent=`HP ${b.hp}/${b.hpMax}`;$('yChg').innerHTML=[0,1,2].map(i=>`<i class="${i<b.charge?'on':''}"></i>`).join('');$('yXp').style.width=b.xp+'%';
  $('fTag').textContent=['WILD','WARDEN','COACH','TOWER'][b.kind]||'WILD';
- $('fName').textContent=(b.shiny?'✦ ':'')+b.foeName;$('fName').dataset.g=b.fGender;$('fLv').textContent='Lv '+b.flv;
+ $('fName').textContent=(b.shiny?'✦ ':'')+b.foeName;$('fSex').innerHTML=sexIcon(b.fGender);$('fLv').textContent='Lv '+b.flv;
  const ff=b.fmax?b.fhp/b.fmax:0;Object.assign($('fBar').style,{width:ff*100+'%',background:hpCol(ff)});
  $('fType').innerHTML=b.known?chip(b.t1)+(b.t2!==b.t1?' '+chip(b.t2):''):'<span class="tchip unk" title="Beat one to learn its type">???</span>';
  $('fTeam').innerHTML=b.foeCount>1?Array.from({length:b.foeCount},(_,i)=>`<i class="${i>=b.foeIndex?'on':''}"></i>`).join(''):'';

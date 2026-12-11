@@ -205,14 +205,15 @@ input[type=range]{width:150px;accent-color:var(--accent)}
 .opt .cost i{border-radius:0}
 #bMenu{gap:3px}
 @media (prefers-reduced-motion:reduce){.b{transition:none}#loader{transition:none}}
-#yName[data-g="1"]::after,#fName[data-g="1"]::after{content:"\2640";color:#e0609a;margin-left:4px;font-size:1.55em;line-height:.8;vertical-align:-2px;font-family:system-ui,sans-serif;font-weight:700}
-#yName[data-g="2"]::after,#fName[data-g="2"]::after{content:"\2642";color:#3b82d6;margin-left:4px;font-size:1.55em;line-height:.8;vertical-align:-2px;font-family:system-ui,sans-serif;font-weight:700}
 #bMenu{touch-action:none}#bMenu .opt{position:relative;transition:transform .12s}
 #bMenu .boost{position:absolute;top:0;left:50%;transform:translateX(-50%);font-size:.75em;line-height:1;opacity:.5;font-family:system-ui,sans-serif}
 #bMenu .opt.boosting{overflow:visible;transform:translateY(-10px);box-shadow:0 0 0 3px #f2c14e,0 6px 14px rgba(0,0,0,.35)}
 #bMenu .opt.boosting .boost,#bMenu.armed .opt.canboost .boost{opacity:1;color:#f2a20c}
 #bMenu .opt.boosting::before{content:"OVERCHARGE +50%";position:absolute;left:50%;top:-22px;transform:translateX(-50%);white-space:nowrap;font-size:.72em;background:#f2c14e;color:#3a2a10;padding:2px 6px;border-radius:6px}
 #bMenu.armed .opt.canboost{box-shadow:0 0 0 2px #f2c14e}
+.bl{display:inline-flex;align-items:center;gap:5px;flex:none}.sex{display:inline-flex;line-height:0}.sex:empty{display:none}.sex svg{display:block}
+body.portrait .bmeta{flex-wrap:wrap;row-gap:2px}
+.bname{overflow:visible!important;text-overflow:clip!important;flex:none}#yHp,#bFoe .next{white-space:nowrap}
 </style>
 </head>
 <body class="landscape">
@@ -233,8 +234,8 @@ input[type=range]{width:150px;accent-color:var(--accent)}
  </div>
 
  <div id="battle">
-  <div class="bcard" id="bYou"><div class="bhead"><span class="btag">YOU</span><span class="bname" id="yName"></span><span class="btypes" id="yType"></span><span class="blv" id="yLv"></span></div><div class="bhp"><b id="yBar"></b></div><div class="bmeta"><span id="yHp"></span><span class="pips" id="yChg" title="Charge"></span></div><div class="bxp"><b id="yXp"></b></div></div>
-  <div class="bcard" id="bFoe"><div class="bhead"><span class="btag" id="fTag">WILD</span><span class="bname" id="fName"></span><span class="btypes" id="fType"></span><span class="blv" id="fLv"></span></div><div class="bhp"><b id="fBar"></b></div><div class="bmeta"><span class="next" id="fNext"></span><span class="pips" id="fTeam"></span></div></div>
+  <div class="bcard" id="bYou"><div class="bhead"><span class="btag">YOU</span><span class="bname" id="yName"></span><span class="blv" id="yLv"></span></div><div class="bhp"><b id="yBar"></b></div><div class="bmeta"><span class="bl"><i class="sex" id="ySex"></i><span class="btypes" id="yType"></span></span><span id="yHp" style="margin-left:auto"></span><span class="pips" id="yChg" title="Charge"></span></div><div class="bxp"><b id="yXp"></b></div></div>
+  <div class="bcard" id="bFoe"><div class="bhead"><span class="btag" id="fTag">WILD</span><span class="bname" id="fName"></span><span class="blv" id="fLv"></span></div><div class="bhp"><b id="fBar"></b></div><div class="bmeta"><span class="next" id="fNext"></span><span class="pips" id="fTeam"></span><span class="bl" style="margin-right:auto"><i class="sex" id="fSex"></i><span class="btypes" id="fType"></span></span></div></div>
   <div id="bLog" aria-live="polite"></div>
   <div id="bMenu"></div>
   <div class="opt back" id="bBack" aria-label="Back"><svg viewBox="0 0 12 20" width="40%" style="max-width:20px" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3 3 10l6 7"/></svg></div>
