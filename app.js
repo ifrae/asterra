@@ -1,7 +1,7 @@
 {
 'use strict';
 const BIT={A:1,B:2,SELECT:4,START:8,RIGHT:16,LEFT:32,UP:64,DOWN:128,R:256,L:512};
-const SAVE_KEY='asterra.save.v1',PREF_KEY='asterra.prefs.v1',SAVE_BYTES=4096;
+const SAVE_TIME='asterra.saveTime.v1',CLOUD_SYNCED='asterra.cloudSynced.v1',SAVE_KEY='asterra.save.v1',PREF_KEY='asterra.prefs.v1',SAVE_BYTES=4096;
 const $=id=>document.getElementById(id);
 const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v);return true}catch(e){return false}}};
 let prefs={opacity:70,haptic:true,hideTouch:false,touchMenus:true,uiWorld:100,uiBattle:100};
@@ -372,7 +372,7 @@ const startTime=performance.now();
 const env={
  ticks:()=>(Math.floor((performance.now()-startTime)*32.728)>>>0),
  frame:p=>{if(!img||img.data.buffer!==mem.buffer)img=new ImageData(new Uint8ClampedArray(mem.buffer,p,416*192*4),416,192);framed=true},
- persist:(p,n)=>{const d=new Uint8Array(mem.buffer,p,SAVE_BYTES);if(!store.set(SAVE_KEY,b64(d)))toast('Could not store the save on this device')}
+ persist:(p,n)=>{const d=new Uint8Array(mem.buffer,p,SAVE_BYTES),code=b64(d);if(!store.set(SAVE_KEY,code))toast('Could not store the save on this device');store.set(SAVE_TIME,String(Date.now()));cloudPush(code)}
 };
 let framed=false;
 async function fetchBytes(url,onProgress){
@@ -446,6 +446,34 @@ $('pickSave').addEventListener('click',()=>$('saveFile').click());
 $('saveFile').addEventListener('change',async e=>{const f=e.target.files[0];if(f)restore(new Uint8Array(await f.arrayBuffer()))});
 $('useCode').addEventListener('click',()=>{try{restore(unb64($('saveCode').value.trim()))}catch(e){toast('That save code is not complete')}});
 $('fullscreen').addEventListener('click',()=>{const el=document.documentElement;(el.requestFullscreen||el.webkitRequestFullscreen||(()=>Promise.reject())).call(el).catch(()=>toast('Full screen is not available here. On iPhone, add it to your Home Screen'));closeMenu()});
+
+// ---------- cloud save ----------
+// When the game runs as a Claude artifact, each signed-in player's save is also kept in
+// their own private slot (data/users/<id>/save), so it follows them between devices.
+// The first time a device connects, the cloud copy wins; after that the newer one does.
+let cloudDoc=null,cloudTimer=0,cloudPending=null;
+function cloudSay(t){const el=$('cloudStatus');if(el)el.textContent=t}
+function cloudPush(code){if(!cloudDoc){cloudPending=code;return}clearTimeout(cloudTimer);cloudTimer=setTimeout(()=>{cloudDoc.set({save:code,t:Date.now()}).then(()=>cloudSay('On. Your save is stored with your Claude account and follows you to any device.')).catch(()=>cloudSay('On, but the last cloud save failed. Your save is still on this device.'))},2500)}
+async function cloudInit(){
+ const use=window.claude&&window.claude.use;if(!use){cloudSay('Off here. Open the game from its Claude link to keep your save in the cloud.');return}
+ const timer=setTimeout(()=>cloudSay('Not available right now. Your save is kept on this device.'),15000);
+ try{
+  const [db,user]=await Promise.all([window.claude.use('db'),window.claude.use('user')]);
+  if(!db||!user){clearTimeout(timer);cloudSay('Sign in to Claude to keep your save in the cloud.');return}
+  const id=await user.id();if(!id){clearTimeout(timer);cloudSay('Sign in to Claude to keep your save in the cloud.');return}
+  const doc=db.doc('data/users/'+id+'/save');const snap=await doc.get();clearTimeout(timer);
+  const local=store.get(SAVE_KEY),localT=+(store.get(SAVE_TIME)||0),first=!store.get(CLOUD_SYNCED);
+  const data=snap.exists?snap.data():null;
+  if(data&&typeof data.save==='string'&&data.save!==local&&(first||!local||(+data.t||0)>localT)){
+   store.set(SAVE_KEY,data.save);store.set(SAVE_TIME,String(+data.t||Date.now()));store.set(CLOUD_SYNCED,'1');
+   toast('Loading your cloud save');setTimeout(()=>location.reload(),900);return;
+  }
+  store.set(CLOUD_SYNCED,'1');cloudDoc=doc;
+  cloudSay('On. Your save is stored with your Claude account and follows you to any device.');
+  const code=cloudPending||(!data&&local);cloudPending=null;if(code)cloudPush(code);
+ }catch(e){clearTimeout(timer);cloudSay('Not available right now. Your save is kept on this device.')}
+}
+cloudInit();
 
 if('serviceWorker' in navigator&&location.protocol==='https:'){
  navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});
