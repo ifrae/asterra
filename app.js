@@ -298,26 +298,21 @@ let pulses=[],pulseGap=false;
 function pulse(k,n){for(let i=0;i<n&&pulses.length<14;i++)pulses.push(BIT[k])}
 function feedPulse(){if(!pulses.length){pulseGap=false;return}if(pulseGap){pulseGap=false;return}latched|=pulses.shift();pulseGap=true}
 function rowStep(){const c=$('screen').getBoundingClientRect();return Math.max(20,c.height/192*17)}
+// Party screen: drag a Terra card onto another slot to swap them (slot 1 is the lead).
+function partySlotAt(x,y){const c=canvas.getBoundingClientRect();const X=(x-c.left)/c.width*256,Y=(y-c.top)/c.height*192;
+ for(let i=0;i<6;i++){const sx=5+(i%2)*125,sy=23+Math.floor(i/2)*46;if(X>=sx&&X<sx+121&&Y>=sy&&Y<sy+43)return i}return -1}
 function gestureMove(g,x,y,t){
- const dx=x-g.x,dy=y-g.y;
- if(!g.axis&&Math.hypot(dx,dy)>12)g.axis=Math.abs(dy)>=Math.abs(dx)?'v':'h';
- g.hist.push([t,y]);while(g.hist.length>2&&t-g.hist[0][0]>90)g.hist.shift();
- if(g.axis!=='v')return;
- const n=Math.trunc(-dy/rowStep())-g.n;
- if(n){pulse(n>0?'DOWN':'UP',Math.abs(n));g.n+=n;haptic()}
+ if(g.slot>=0&&ex.partyDrag){if(!g.drag&&Math.hypot(x-g.x,y-g.y)>12)g.drag=true;if(g.drag){const o=partySlotAt(x,y);if(o!==g.over){g.over=o;ex.partyDrag(g.slot,o);haptic()}}}
 }
 function gestureEnd(g,x,y,t){
- const dx=x-g.x,dy=y-g.y;
- if(g.axis==='v'){const h=g.hist[0],v=h&&t>h[0]?(y-h[1])/(t-h[0]):0;   // px per ms, + is finger down
-  if(Math.abs(v)>.45){pulse(v<0?'DOWN':'UP',Math.min(8,Math.round(Math.abs(v)*4)));haptic()}
-  else if(!g.n&&Math.abs(dy)>24){pulse(dy<0?'DOWN':'UP',1);haptic()}
-  return}
- if(g.axis==='h'){if(Math.abs(dx)>28){pulse(dx<0?'RIGHT':'LEFT',1);haptic()}return}
+ if(g.drag){ex.partyDrag(-1,-1);if(g.over>=0&&g.over!==g.slot){ex.partySwap(g.slot,g.over);haptic()}return}
+ // Menus answer taps only: no drag scrolling or swipes.
+ if(Math.hypot(x-g.x,y-g.y)>24)return;
  const c=$('screen').getBoundingClientRect();if(!ex||x<c.left||x>c.right||y<c.top||y>c.bottom)return;
  if(ex.tap(Math.floor((x-c.left)/c.width*416),Math.floor((y-c.top)/c.height*192)))haptic();
 }
 addEventListener('pointerdown',e=>{if(e.button>0||!document.body.classList.contains('touchmenu')||e.target.closest('#menu,#menuBtn,#backBtn,#bBack,#bMenu,#party'))return;
- unlockAudio();gest.set(e.pointerId,{x:e.clientX,y:e.clientY,n:0,axis:'',hist:[[e.timeStamp,e.clientY]]})},{passive:true});
+ unlockAudio();gest.set(e.pointerId,{x:e.clientX,y:e.clientY,n:0,axis:'',hist:[[e.timeStamp,e.clientY]],slot:lastHud&&lastHud.mode===21?partySlotAt(e.clientX,e.clientY):-1,over:-1,drag:false})},{passive:true});
 addEventListener('pointermove',e=>{const g=gest.get(e.pointerId);if(g)gestureMove(g,e.clientX,e.clientY,e.timeStamp)},{passive:true});
 const pad=$('pad');
 pad.addEventListener('pointerdown',e=>{if(e.target.closest('#menuBtn'))return;
