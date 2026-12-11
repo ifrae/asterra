@@ -121,9 +121,9 @@ const tbar=id=>{const t=ex.types?ex.types(id):0,a=t>>4,c=t&15;return `<u class="
 const chip=t=>`<span class="tchip" style="background:${TCOL[t]}">${TYPES[t]}</span>`;
 const hpCol=f=>f>.5?'#5fd08a':f>.2?'#f0cc5c':'#ec5f78';
 function readBattle(){
- const v=new Int32Array(mem.buffer,ex.battle(),70);if(!v[0])return null;
+ const v=new Int32Array(mem.buffer,ex.battle(),73);if(!v[0])return null;
  const b={menu:v[1],cursor:v[2],count:v[3],canBack:v[4],kind:v[5],foe:v[6],flv:v[7],fhp:v[8],fmax:v[9],known:v[10],t1:v[11],t2:v[12],shiny:v[13],lead:v[14],lv:v[15],hp:v[16],hpMax:v[17],charge:v[18],xp:v[19],phase:v[20],foeCount:v[21],foeIndex:v[22],
-  foeName:cstr(v[24]),leadName:cstr(v[25]),title:cstr(v[26]),log:cstr(v[27]),opts:[]};
+  foeName:cstr(v[24]),leadName:cstr(v[25]),title:cstr(v[26]),log:cstr(v[27]),yGender:v[70],fGender:v[71],boost:v[72],opts:[]};
  for(let i=0;i<b.count;i++)b.opts.push({id:v[28+i],type:v[34+i],mul:v[40+i],cost:v[46+i],off:v[52+i],label:cstr(v[58+i]),sub:cstr(v[64+i])});
  return b;
 }
@@ -153,25 +153,25 @@ function updateTheme(){
 function updateBattle(){
  const b=readBattle();document.body.classList.toggle('battle',!!b);if(!b){battleKey='';return}
  const key=JSON.stringify(b);if(key===battleKey)return;battleKey=key;
- $('yName').textContent=b.leadName;{const t=ex.types?ex.types(b.lead):0,a=t>>4,c=t&15;$('yType').innerHTML=t?chip(a)+(c!==a?' '+chip(c):''):''}$('yLv').textContent='Lv '+b.lv;
+ $('yName').textContent=b.leadName;$('yName').dataset.g=b.yGender;{const t=ex.types?ex.types(b.lead):0,a=t>>4,c=t&15;$('yType').innerHTML=t?chip(a)+(c!==a?' '+chip(c):''):''}$('yLv').textContent='Lv '+b.lv;
  const yf=b.hpMax?b.hp/b.hpMax:0;Object.assign($('yBar').style,{width:yf*100+'%',background:hpCol(yf)});
  $('yHp').textContent=`HP ${b.hp}/${b.hpMax}`;$('yChg').innerHTML=[0,1,2].map(i=>`<i class="${i<b.charge?'on':''}"></i>`).join('');$('yXp').style.width=b.xp+'%';
  $('fTag').textContent=['WILD','WARDEN','COACH','TOWER'][b.kind]||'WILD';
- $('fName').textContent=(b.shiny?'✦ ':'')+b.foeName;$('fLv').textContent='Lv '+b.flv;
+ $('fName').textContent=(b.shiny?'✦ ':'')+b.foeName;$('fName').dataset.g=b.fGender;$('fLv').textContent='Lv '+b.flv;
  const ff=b.fmax?b.fhp/b.fmax:0;Object.assign($('fBar').style,{width:ff*100+'%',background:hpCol(ff)});
  $('fType').innerHTML=b.known?chip(b.t1)+(b.t2!==b.t1?' '+chip(b.t2):''):'<span class="tchip unk" title="Beat one to learn its type">???</span>';
  $('fTeam').innerHTML=b.foeCount>1?Array.from({length:b.foeCount},(_,i)=>`<i class="${i>=b.foeIndex?'on':''}"></i>`).join(''):'';
  const nx=$('fNext');nx.textContent=b.phase===1?'Next: HEAVY hit':b.phase===2?'Next: resting':'Next: quick hit';nx.className='next'+(b.phase===1?' heavy':'');
  if($('bLog').textContent!==b.log){$('bLog').textContent=b.log;requestAnimationFrame(placeBattleBack)}
- const m=$('bMenu'),grid=b.menu===1||b.menu===2||b.menu===4?'g2':'g3';m.className=grid;
- const mk=JSON.stringify([b.menu,b.opts,b.canBack]);
+ const m=$('bMenu'),grid=b.menu===1||b.menu===2||b.menu===4?'g2':'g3';m.classList.remove('g2','g3');m.classList.add(grid);
+ m.classList.toggle('armed',!!b.boost);const mk=JSON.stringify([b.menu,b.opts,b.canBack]);
  if(mk!==battleMenuKey){battleMenuKey=mk;
   m.innerHTML=b.opts.map((o,i)=>{
    if(b.menu===4&&!o.id)return '';
    let cls='opt'+(o.off?' off':''),extra='',sub=esc(o.sub);
    if(b.menu===1){extra=`<span class="stripe" style="background:${TCOL[o.type]||'#888'}"></span>`;
     if(o.mul){cls+=' hasmul';extra+=o.mul<0?'<span class="mul mu">?</span>':`<span class="mul m${o.mul}">${MULS[o.mul]}</span>`}
-    if(o.cost)sub+=`<span class="cost">${'<i></i>'.repeat(o.cost)}</span>`}
+    if(o.cost)sub+=`<span class="cost">${'<i></i>'.repeat(o.cost)}</span>`;if(o.id){cls+=' canboost';extra+='<span class="boost">⇡</span>'}}
    if(b.menu===4&&o.id){cls+=' mon';extra=`<img src="icons/${String(o.id).padStart(3,'0')}.webp" alt="" onerror="this.onerror=null;this.src='art/${String(o.id).padStart(3,'0')}.webp'">`;
     if(o.mul>0)sub+=` <i style="display:inline-block;width:28px;height:4px;border-radius:2px;background:rgba(255,255,255,.18);vertical-align:middle;overflow:hidden"><b style="display:block;height:100%;width:${Math.round(100*o.cost/o.mul)}%;background:${hpCol(o.cost/o.mul)}"></b></i>`}
    const tl=b.menu===4&&o.id?tbar(o.id):'';
@@ -193,7 +193,14 @@ function placeBattleBack(){const bb=$('bBack'),r=$('bMenu').getBoundingClientRec
  if(!r.width)return;
  bb.style.left=Math.round(r.right+6)+'px';bb.style.top=Math.round(r.top)+'px';bb.style.height=Math.round(r.height)+'px';}
 $('bBack').addEventListener('pointerdown',e=>{if(!ex)return;e.preventDefault();e.stopPropagation();unlockAudio();haptic();ex.battleTap(-2)});
-$('bMenu').addEventListener('pointerdown',e=>{const el=e.target.closest('.opt');if(!el||!ex)return;e.preventDefault();unlockAudio();haptic();ex.battleTap(+el.dataset.i)});
+// Moves: drag a move upward (like a keyboard key's alternate) to overcharge it.
+let boostDrag=null;
+$('bMenu').addEventListener('pointerdown',e=>{const el=e.target.closest('.opt');if(!el||!ex)return;e.preventDefault();unlockAudio();haptic();
+ if(el.classList.contains('canboost')){boostDrag={el,id:e.pointerId,y:e.clientY,on:false};try{el.setPointerCapture(e.pointerId)}catch(_){}return}
+ ex.battleTap(+el.dataset.i)});
+addEventListener('pointermove',e=>{const d=boostDrag;if(!d||d.id!==e.pointerId)return;const on=d.y-e.clientY>26;if(on!==d.on){d.on=on;d.el.classList.toggle('boosting',on);if(on)haptic()}});
+for(const ty of ['pointerup','pointercancel'])addEventListener(ty,e=>{const d=boostDrag;if(!d||d.id!==e.pointerId)return;boostDrag=null;d.el.classList.remove('boosting');
+ if(ty==='pointerup'&&ex){if(d.on)ex.battleBoost(+d.el.dataset.i);else ex.battleTap(+d.el.dataset.i)}});
 
 // ---------- full-resolution Terra art ----------
 const arts=new Map(),variants=new Map(),artPending=new Set();let artQueue=[],artBusy=0;const wanted=new Set();const ART_MAX=300;
