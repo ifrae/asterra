@@ -255,6 +255,10 @@ input[type=range]{width:150px;accent-color:var(--accent)}
   <label class="opt">Hide touch buttons (keyboard or controller) <input type="checkbox" id="hideTouch"></label>
   <h2 style="font-size:17px;margin-top:14px">Cloud save</h2>
   <p class="small" id="cloudStatus">Checking for your Claude account...</p>
+  <div id="pinBox" hidden>
+   <div class="row" id="pinIn"><input id="pinName" placeholder="Name" maxlength="20" autocomplete="username" style="flex:1;min-width:0;font:inherit;padding:8px;border-radius:8px;border:2px solid #a4744d"><input id="pinCode" type="password" inputmode="numeric" placeholder="PIN" maxlength="12" autocomplete="current-password" style="width:90px;font:inherit;padding:8px;border-radius:8px;border:2px solid #a4744d"><button class="ui" id="pinLogin">Log in</button></div>
+   <div class="row" id="pinOut" hidden><button class="ui" id="pinLogout">Log out</button></div>
+  </div>
   <h2 style="font-size:17px;margin-top:14px">Save backup</h2>
   <div class="row"><button class="ui" id="copySave">Copy save code</button><button class="ui" id="dlSave">Download .sav</button></div>
   <h2 style="font-size:17px;margin-top:6px">Restore a save</h2>
