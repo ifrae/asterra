@@ -469,7 +469,8 @@ addEventListener('mousedown',e=>{if(!running||!ex||!lastHud||e.target.closest('#
 // The first time a device connects, the cloud copy wins; after that the newer one does.
 let cloudDoc=null,cloudTimer=0,cloudPending=null;
 function cloudSay(t){const el=$('cloudStatus');if(el)el.textContent=t}
-function cloudPush(code){if(!cloudDoc){cloudPending=code;return}clearTimeout(cloudTimer);cloudTimer=setTimeout(()=>{cloudDoc.set({save:code,t:Date.now()}).then(()=>cloudSay('On. Your save is stored with your Claude account and follows you to any device.')).catch(()=>cloudSay('On, but the last cloud save failed. Your save is still on this device.'))},2500)}
+let cloudQueued=null;
+function cloudPush(code){if(!cloudDoc){cloudPending=code;return}clearTimeout(cloudTimer);cloudQueued=code;cloudTimer=setTimeout(()=>{cloudQueued=null;cloudDoc.set({save:code,t:Date.now()}).then(()=>cloudSay('On. Your save is stored with your Claude account and follows you to any device.')).catch(()=>cloudSay('On, but the last cloud save failed. Your save is still on this device.'))},2500)}
 async function cloudInit(){
  const use=window.claude&&window.claude.use;if(!use){pinInit();return}
  const timer=setTimeout(()=>cloudSay('Not available right now. Your save is kept on this device.'),15000);
@@ -493,9 +494,9 @@ async function cloudInit(){
 // small Supabase project. Fill in CLOUD_URL and CLOUD_KEY (the public publishable key).
 const CLOUD_URL='https://gwfwayylobmyaimghvpz.supabase.co',CLOUD_KEY='sb_publishable_lyjSDf7AO-aQUZN87pN6NA_dR_Po-Qr';
 const PIN_KEY='asterra.pinLogin.v1';
-async function rpc(fn,args){
+async function rpc(fn,args,keep){
  const h={'Content-Type':'application/json',apikey:CLOUD_KEY};if(CLOUD_KEY.startsWith('eyJ'))h.Authorization='Bearer '+CLOUD_KEY;
- const r=await fetch(CLOUD_URL.replace(/\/$/,'')+'/rest/v1/rpc/'+fn,{method:'POST',headers:h,body:JSON.stringify(args)});
+ const r=await fetch(CLOUD_URL.replace(/\/$/,'')+'/rest/v1/rpc/'+fn,{method:'POST',headers:h,body:JSON.stringify(args),keepalive:!!keep});
  if(!r.ok)throw new Error('cloud '+r.status);return r.json();
 }
 function pinShow(name){$('pinBox').hidden=false;$('pinIn').hidden=!!name;$('pinOut').hidden=!name;
@@ -515,7 +516,7 @@ async function pinSync(login,fresh){
    store.set(SAVE_KEY,data.save);store.set(SAVE_TIME,String(+data.t||Date.now()));
    toast('Loading your cloud save');setTimeout(()=>location.reload(),900);return;
   }
-  cloudDoc={set:o=>rpc('asterra_store',{p_name:login.name,p_pin:login.pin,p_save:o.save,p_t:o.t}).then(r=>{if(r!=='ok'&&r!=='created')throw new Error(r)})};
+  cloudDoc={set:(o,keep)=>rpc('asterra_store',{p_name:login.name,p_pin:login.pin,p_save:o.save,p_t:o.t},keep).then(r=>{if(r!=='ok'&&r!=='created')throw new Error(r)})};
   const code=cloudPending||(!data&&local);cloudPending=null;
   if(res.status==='new'){const r=await rpc('asterra_store',{p_name:login.name,p_pin:login.pin,p_save:local||'',p_t:Date.now()});
    if(r==='full'){cloudDoc=null;store.set(PIN_KEY,'null');pinShow(null);cloudSay('This game already has its two accounts. Check the name for typos.');return}
@@ -527,6 +528,9 @@ async function pinSync(login,fresh){
 }
 $('pinLogin').addEventListener('click',()=>{const name=$('pinName').value.trim(),pin=$('pinCode').value.trim();if(!name||pin.length<4){toast('Enter a name and a PIN of at least 4 digits');return}cloudDoc=null;pinSync({name,pin},true)});
 $('pinLogout').addEventListener('click',()=>{store.set(PIN_KEY,'null');cloudDoc=null;pinShow(null);toast('Logged out. This device keeps its own save')});
+// Leaving or hiding the game sends a waiting cloud save straight away.
+function cloudFlush(){if(cloudQueued&&cloudDoc){clearTimeout(cloudTimer);const code=cloudQueued;cloudQueued=null;try{cloudDoc.set({save:code,t:Date.now()},true).catch(()=>{})}catch(e){}}}
+addEventListener('pagehide',cloudFlush);document.addEventListener('visibilitychange',()=>{if(document.hidden)cloudFlush()});
 cloudInit();
 
 if('serviceWorker' in navigator&&location.protocol==='https:'){
