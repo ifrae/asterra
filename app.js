@@ -168,7 +168,7 @@ function updateBattle(){
  const ff=b.fmax?b.fhp/b.fmax:0;Object.assign($('fBar').style,{width:ff*100+'%',background:hpCol(ff)});
  $('fType').innerHTML=b.known?chip(b.t1)+(b.t2!==b.t1?' '+chip(b.t2):''):'<span class="tchip unk" title="Beat one to learn its type">???</span>';
  $('fTeam').innerHTML=b.foeCount>1?Array.from({length:b.foeCount},(_,i)=>`<i class="${i>=b.foeIndex?'on':''}"></i>`).join(''):'';
- const nx=$('fNext');nx.textContent=b.phase===1?'Next: HEAVY hit':b.phase===2?'Next: resting':'Next: quick hit';nx.className='next'+(b.phase===1?' heavy':'');
+ const nx=$('fNext');nx.textContent=b.phase===3?'Trained foe':b.phase===1?'Next: HEAVY hit':b.phase===2?'Next: resting':'Next: quick hit';nx.className='next'+(b.phase===1?' heavy':'');
  if($('bLog').textContent!==b.log){$('bLog').textContent=b.log;requestAnimationFrame(placeBattleBack)}
  const m=$('bMenu'),grid=b.menu===1||b.menu===2||b.menu===4?'g2':'g3';m.classList.remove('g2','g3');m.classList.add(grid);
  m.classList.toggle('armed',!!b.boost);const mk=JSON.stringify([b.menu,b.opts,b.canBack]);
@@ -548,7 +548,7 @@ if('serviceWorker' in navigator&&location.protocol==='https:'){
  let swap=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!running&&!swap&&navigator.serviceWorker.controller){swap=true;location.reload()}});
 }
 // Console helpers for testing: asterraDebug.wild(id,level) meets a chosen wild Terra.
-window.asterraDebug={theme:t=>ex&&ex.testTheme(t),wild:(id,lv)=>ex&&ex.testWild(id,lv||10),cards:n=>ex&&ex.testCards(n),join:(id,lv)=>ex&&ex.testJoin(id,lv||8),travel:z=>ex&&ex.testTravel(z),place:(x,y)=>ex&&ex.testPlace(x,y),keeper:(z,i)=>ex&&ex.testKeeper(z,i),cosmetics:t=>ex&&ex.testCosmetics(t),relay:()=>ex&&ex.testRelay(),hud:()=>readHud(),battle:()=>ex&&readBattle(),egg:id=>ex&&ex.testEgg(id),status:(a,b)=>ex&&ex.testStatus(a,b),learn:(id,lv)=>ex&&ex.testLearn(id,lv||12),gender:id=>ex&&ex.testGender(id)};
+window.asterraDebug={theme:t=>ex&&ex.testTheme(t),wild:(id,lv)=>ex&&ex.testWild(id,lv||10),cards:n=>ex&&ex.testCards(n),join:(id,lv)=>ex&&ex.testJoin(id,lv||8),travel:z=>ex&&ex.testTravel(z),place:(x,y)=>ex&&ex.testPlace(x,y),keeper:(z,i)=>ex&&ex.testKeeper(z,i),cosmetics:t=>ex&&ex.testCosmetics(t),relay:()=>ex&&ex.testRelay(),hud:()=>readHud(),battle:()=>ex&&readBattle(),egg:id=>ex&&ex.testEgg(id),status:(a,b)=>ex&&ex.testStatus(a,b),learn:(id,lv)=>ex&&ex.testLearn(id,lv||12),gender:id=>ex&&ex.testGender(id),tamer:()=>ex&&ex.testTamer()};
 boot();
 }
 addEventListener('resize',()=>requestAnimationFrame(placeBattleBack));
