@@ -210,7 +210,7 @@ for(const ty of ['pointerup','pointercancel'])addEventListener(ty,e=>{const d=bo
  if(ty==='pointerup'&&ex){if(d.on)ex.battleBoost(+d.el.dataset.i);else ex.battleTap(+d.el.dataset.i)}});
 
 // ---------- full-resolution Terra art ----------
-const arts=new Map(),variants=new Map(),artPending=new Set();let artQueue=[],artBusy=0;const wanted=new Set();const ART_MAX=300;
+const arts=new Map(),variants=new Map(),artPending=new Set();let artQueue=[],artBusy=0;const wanted=new Set();const ART_MAX=364;
 function wantArt(id,front){if(id<1||id>ART_MAX||arts.has(id)||artPending.has(id))return;artPending.add(id);if(front)artQueue.unshift(id);else artQueue.push(id);pumpArt()}
 function pumpArt(){
  while(artBusy<4&&artQueue.length){const id=artQueue.shift();artBusy++;const im=new Image();im.decoding='async';
