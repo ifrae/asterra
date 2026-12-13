@@ -74,10 +74,11 @@ function paint(){
  if(!ex)return;
  const n=ex.spriteCount();if(!n)return;
  const sx=canvas.width/416,sy=canvas.height/192,dv=new DataView(mem.buffer,ex.sprites(),n*20);
+ const tv=ex.tint?ex.tint():0,tr=tv&1023,tg=(tv>>10)&1023,tb=(tv>>20)&1023,dim=tv&&!(tr===256&&tg===256&&tb===256)?`brightness(${((tr+tg+tb)/768).toFixed(2)})${tr>tb+40?' sepia(0.35)':''}${tb>tr+40?' hue-rotate(12deg) saturate(0.8)':''}`:'';
  for(let i=0;i<n;i++){const o=i*20,id=dv.getInt16(o,true),x=dv.getInt16(o+2,true),y=dv.getInt16(o+4,true),size=dv.getInt16(o+6,true),
   mirror=dv.getUint8(o+8),shiny=dv.getUint8(o+9),tint=dv.getUint8(o+10),cl=dv.getInt16(o+12,true),cr=dv.getInt16(o+14,true),ct=dv.getInt16(o+16,true),cb=dv.getInt16(o+18,true);
   const art=artFor(id,shiny,tint);if(!art)continue;
-  ctx.save();ctx.beginPath();ctx.rect(Math.max(0,cl)*sx,Math.max(0,ct)*sy,(Math.min(416,cr)-Math.max(0,cl))*sx,(Math.min(192,cb)-Math.max(0,ct))*sy);ctx.clip();
+  ctx.save();if(dim)ctx.filter=dim;ctx.beginPath();ctx.rect(Math.max(0,cl)*sx,Math.max(0,ct)*sy,(Math.min(416,cr)-Math.max(0,cl))*sx,(Math.min(192,cb)-Math.max(0,ct))*sy);ctx.clip();
   if(mirror){ctx.translate((x+size)*sx,y*sy);ctx.scale(-1,1);ctx.drawImage(art,0,0,size*sx,size*sy)}
   else ctx.drawImage(art,x*sx,y*sy,size*sx,size*sy);
   ctx.restore();}
@@ -548,7 +549,7 @@ if('serviceWorker' in navigator&&location.protocol==='https:'){
  let swap=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!running&&!swap&&navigator.serviceWorker.controller){swap=true;location.reload()}});
 }
 // Console helpers for testing: asterraDebug.wild(id,level) meets a chosen wild Terra.
-window.asterraDebug={theme:t=>ex&&ex.testTheme(t),wild:(id,lv)=>ex&&ex.testWild(id,lv||10),cards:n=>ex&&ex.testCards(n),join:(id,lv)=>ex&&ex.testJoin(id,lv||8),travel:z=>ex&&ex.testTravel(z),place:(x,y)=>ex&&ex.testPlace(x,y),keeper:(z,i)=>ex&&ex.testKeeper(z,i),cosmetics:t=>ex&&ex.testCosmetics(t),relay:()=>ex&&ex.testRelay(),hud:()=>readHud(),battle:()=>ex&&readBattle(),egg:id=>ex&&ex.testEgg(id),status:(a,b)=>ex&&ex.testStatus(a,b),learn:(id,lv)=>ex&&ex.testLearn(id,lv||12),gender:id=>ex&&ex.testGender(id),tamer:()=>ex&&ex.testTamer(),pull:()=>ex&&ex.testLiving(99),living:()=>ex&&Array.from({length:9},(_,k)=>{const v=ex.testLiving(k);return v?[(v>>8&255)-64,(v&255)-64,v>>16]:null})};
+window.asterraDebug={theme:t=>ex&&ex.testTheme(t),wild:(id,lv)=>ex&&ex.testWild(id,lv||10),cards:n=>ex&&ex.testCards(n),join:(id,lv)=>ex&&ex.testJoin(id,lv||8),travel:z=>ex&&ex.testTravel(z),place:(x,y)=>ex&&ex.testPlace(x,y),keeper:(z,i)=>ex&&ex.testKeeper(z,i),cosmetics:t=>ex&&ex.testCosmetics(t),relay:()=>ex&&ex.testRelay(),hud:()=>readHud(),battle:()=>ex&&readBattle(),egg:id=>ex&&ex.testEgg(id),status:(a,b)=>ex&&ex.testStatus(a,b),learn:(id,lv)=>ex&&ex.testLearn(id,lv||12),gender:id=>ex&&ex.testGender(id),tamer:()=>ex&&ex.testTamer(),pull:()=>ex&&ex.testLiving(99),hour:h=>ex&&ex.testLiving(100+h),living:()=>ex&&Array.from({length:9},(_,k)=>{const v=ex.testLiving(k);return v?[(v>>8&255)-64,(v&255)-64,v>>16]:null})};
 boot();
 }
 addEventListener('resize',()=>requestAnimationFrame(placeBattleBack));
