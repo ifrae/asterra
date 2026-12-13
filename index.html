@@ -94,7 +94,10 @@ body.hud #hud{display:block}
 #party .slot.empty::after{content:"";width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.18);margin-top:calc(11px*var(--hs,1))}
 #purse{position:absolute;right:var(--hr);top:var(--bt,var(--ht));display:flex;align-items:center;gap:6px;padding:4px 10px 4px 6px;border-radius:999px;background:rgba(10,16,30,.5);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);font-weight:700;font-variant-numeric:tabular-nums;color:#fff3d6}
 #purse svg{width:calc(16px*var(--hs,1));height:calc(16px*var(--hs,1))}
-#goal{position:absolute;left:var(--hl);top:calc(var(--bt,var(--ht)) + 52px*var(--hs,1));max-width:min(34%,260px);padding:6px 10px;border-radius:12px;background:rgba(10,16,30,.42);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);line-height:1.3}
+#clock{position:absolute;top:var(--bt,var(--ht));display:flex;align-items:center;gap:6px;padding:4px 10px 4px 7px;font-weight:700;white-space:nowrap}
+#clock i{display:block;width:calc(11px*var(--hs,1));height:calc(11px*var(--hs,1));border-radius:50%;background:#f0be46;box-shadow:0 0 0 1.5px #a86f1c}
+#clock.p0 i{background:#f7a8a0;box-shadow:0 0 0 1.5px #b0605a}#clock.p2 i{background:#f08c46;box-shadow:0 0 0 1.5px #a0501c}#clock.p3 i{background:#c8d0f4;box-shadow:inset -4px -1px 0 #5a64a0,0 0 0 1.5px #5a64a0}
+#goal{position:absolute;left:var(--hl);top:calc(var(--bt,var(--ht)) + 64px*var(--hs,1));max-width:min(30%,230px);padding:4px 8px;font-size:.86em;border-radius:12px;background:rgba(10,16,30,.42);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);line-height:1.3}
 #zone{font-size:.82em;color:var(--moss);letter-spacing:.02em}
 #task{color:#f4f7fb;text-wrap:balance}
 #actA{position:absolute;right:0;top:90px;width:64px;text-align:center;font-size:12px;font-weight:700;color:var(--ink);text-shadow:0 1px 2px rgba(0,0,0,.8);pointer-events:none}
@@ -185,13 +188,13 @@ input[type=range]{width:150px;accent-color:var(--accent)}
 #hud *,#battle *{font-size:inherit!important;font-weight:400!important;letter-spacing:0!important;text-shadow:none}
 .b{font-size:var(--fs2,20px)}.pill,.sh{font-size:var(--fs,15px)}
 /* Cozy chunky slabs: outline, light top edge, thick darker lip, a little drop. */
-#party,#purse,#goal,.bcard,#bLog,.opt,.opt.back{background:var(--wCard);border:2px solid var(--wLine);border-radius:6px;box-shadow:inset 0 2px 0 var(--wHi),inset 0 -4px 0 var(--wLip),0 2px 0 rgba(40,24,16,.28);backdrop-filter:none;-webkit-backdrop-filter:none}
+#party,#purse,#clock,#goal,.bcard,#bLog,.opt,.opt.back{background:var(--wCard);border:2px solid var(--wLine);border-radius:6px;box-shadow:inset 0 2px 0 var(--wHi),inset 0 -4px 0 var(--wLip),0 2px 0 rgba(40,24,16,.28);backdrop-filter:none;-webkit-backdrop-filter:none}
 .bcard{padding:6px 10px 10px}.opt{padding-bottom:6px!important}#bLog{padding-bottom:9px}
 #bYou .btag{background:#7cc8f0}#bFoe .btag{background:#f08a7c}
 .pill,.b{background:var(--btn);border:2px solid var(--line);color:var(--ink);box-shadow:inset 0 2px 0 var(--wHi,rgba(255,255,255,.3)),inset 0 -4px 0 var(--wLip,rgba(0,0,0,.2)),0 2px 0 rgba(40,24,16,.28)}
 .b.on{box-shadow:inset 0 2px 0 rgba(0,0,0,.15);transform:translateY(2px)}
 #backBtn{border-radius:10px}
-.bname,#task{color:var(--wInk)}.blv,.bmeta,#purse{color:var(--wInk)}#zone{color:var(--wLeaf2)}
+.bname,#task{color:var(--wInk)}.blv,.bmeta,#purse,#clock{color:var(--wInk)}#zone{color:var(--wLeaf2)}
 .btag,.tchip,.opt .mul,.mul{border-radius:0;padding:0 4px;line-height:1.35}
 .tchip.unk{background:var(--wFaint);color:var(--wInk)}
 .bhp,.bxp,#party .slot i{border-radius:3px;background:var(--wTrough);box-shadow:inset 0 0 0 1px var(--wLine)}.bhp b,#party .slot b{border-radius:0}
@@ -233,6 +236,7 @@ body.portrait .bmeta{flex-wrap:wrap;row-gap:2px}
  <div id="hud" aria-live="polite">
   <div id="party"></div>
   <div id="goal"><div id="zone"></div><div id="task"></div></div>
+  <div id="clock"><i></i><span id="clockT"></span></div>
   <div id="purse"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="#f0be46" stroke="#a86f1c" stroke-width="1.5"/><path d="M8 4.5v7M6 6.2h3a1.2 1.2 0 0 1 0 2.4H7a1.2 1.2 0 0 0 0 2.4h3" stroke="#a86f1c" stroke-width="1.2" fill="none"/></svg><span id="coins">0</span></div>
  </div>
 

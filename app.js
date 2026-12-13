@@ -99,10 +99,18 @@ function fxScene(){const h=lastHud;if(!h||!h.fx)return null;
  const kind=document.body.classList.contains('battle')?'battle':h.scene===1?'field':h.scene===2?'room':h.mode===0?'title':null;
  if(window.AsterraFX)AsterraFX.rested(h.rests);
  const z=window.fxZone!=null?window.fxZone:h.zone;return kind?{zone:z,kind,level:h.fx}:null}
+function placeHud(h){
+ const c=$('clock'),p=$('purse'),g=$('goal'),pt=$('party');
+ if(c&&h.clock!=null){$('clockT').textContent=h.clock;c.className='p'+h.ph;}
+ requestAnimationFrame(()=>{const W=document.getElementById('hud').clientWidth||innerWidth;
+  if(c&&p){c.style.right=(W-p.offsetLeft+6)+'px';}
+  if(g&&pt){g.style.top=(pt.offsetTop+pt.offsetHeight+6)+'px';}});
+}
 function updateHud(){
  const h=readHud();if(!h)return;lastHud=h;
  if(ex.setTouchUI)ex.setTouchUI(prefs.touchMenus?1:0);
  {const on=touchMenuOn();if(on!==document.body.classList.contains('touchmenu')){document.body.classList.toggle('touchmenu',on);requestAnimationFrame(placeBattleBack)}}
+ if(ex.clockText){h.clock=cstr(ex.clockText());h.ph=ex.clockPhase()}
  const key=JSON.stringify(h);if(key===hudKey)return;hudKey=key;
  const show=h.view>0;document.body.classList.toggle('hud',show);
  $('actA').textContent=show&&h.action?h.action:'';
@@ -112,6 +120,7 @@ function updateHud(){
  $('party').innerHTML=h.party.map((id,i)=>{if(!id)return '<div class="slot empty"></div>';
   const f=h.mx[i]?Math.max(0,h.hp[i])/h.mx[i]:0,c=f>.5?'#76d684':f>.2?'#f0cc5c':'#e0607a';
   return `<div data-i="${i}" class="slot${id===h.lead?' lead':''}${h.hp[i]<=0?' out':''}"><img src="icons/${String(id).padStart(3,'0')}.webp" alt="" onerror="this.onerror=null;this.src='art/${String(id).padStart(3,'0')}.webp'"><i><b style="width:${Math.round(f*100)}%;background:${c}"></b></i>${tbar(id)}</div>`}).join('');
+ placeHud(h);
 }
 // ---------- battle widgets ----------
 const TYPES=['Drake','Dusk','Earth','Flame','Flow','Frost','Gale','Life','Metal','Plain','Spark','Spirit','Tide','Venom'];
@@ -550,7 +559,7 @@ if('serviceWorker' in navigator&&location.protocol==='https:'){
  let swap=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!running&&!swap&&navigator.serviceWorker.controller){swap=true;location.reload()}});
 }
 // Console helpers for testing: asterraDebug.wild(id,level) meets a chosen wild Terra.
-window.asterraDebug={theme:t=>ex&&ex.testTheme(t),wild:(id,lv)=>ex&&ex.testWild(id,lv||10),cards:n=>ex&&ex.testCards(n),join:(id,lv)=>ex&&ex.testJoin(id,lv||8),travel:z=>ex&&ex.testTravel(z),place:(x,y)=>ex&&ex.testPlace(x,y),keeper:(z,i)=>ex&&ex.testKeeper(z,i),cosmetics:t=>ex&&ex.testCosmetics(t),relay:()=>ex&&ex.testRelay(),hud:()=>readHud(),battle:()=>ex&&readBattle(),egg:id=>ex&&ex.testEgg(id),status:(a,b)=>ex&&ex.testStatus(a,b),learn:(id,lv)=>ex&&ex.testLearn(id,lv||12),gender:id=>ex&&ex.testGender(id),tamer:()=>ex&&ex.testTamer(),pull:()=>ex&&ex.testLiving(99),date:md=>{window.__fakeDate=md},event:k=>ex&&ex.testLiving(200+k),evState:()=>ex&&ex.testLiving(210),me:()=>{const v=ex.testLiving(214);return [v>>8,v&255]},stamps:()=>ex&&ex.testLiving(211),lost:()=>ex&&ex.testLiving(212),bountyDone:()=>ex&&ex.testLiving(213),station:()=>ex&&ex.testLiving(215),quests:()=>ex&&ex.testLiving(216),qtalk:()=>ex&&ex.testLiving(217),chapter:()=>ex&&ex.testLiving(219),setch:c=>ex&&ex.testLiving(230+c),setl:(i,v)=>ex&&ex.testLiving(100000+i*256+v),duel:()=>ex&&ex.testLiving(220),win:()=>ex&&ex.testLiving(223),toSaga:()=>ex&&ex.testLiving(224),daycare:()=>ex&&ex.testLiving(221),wearAll:()=>ex&&ex.testLiving(222),caught:id=>ex&&ex.testLiving(1000+id),hour:h=>ex&&ex.testLiving(100+h),living:()=>ex&&Array.from({length:9},(_,k)=>{const v=ex.testLiving(k);return v?[(v>>8&255)-64,(v&255)-64,v>>16]:null})};
+window.asterraDebug={theme:t=>ex&&ex.testTheme(t),wild:(id,lv)=>ex&&ex.testWild(id,lv||10),cards:n=>ex&&ex.testCards(n),join:(id,lv)=>ex&&ex.testJoin(id,lv||8),travel:z=>ex&&ex.testTravel(z),place:(x,y)=>ex&&ex.testPlace(x,y),keeper:(z,i)=>ex&&ex.testKeeper(z,i),cosmetics:t=>ex&&ex.testCosmetics(t),relay:()=>ex&&ex.testRelay(),hud:()=>readHud(),battle:()=>ex&&readBattle(),egg:id=>ex&&ex.testEgg(id),status:(a,b)=>ex&&ex.testStatus(a,b),learn:(id,lv)=>ex&&ex.testLearn(id,lv||12),gender:id=>ex&&ex.testGender(id),tamer:()=>ex&&ex.testTamer(),pull:()=>ex&&ex.testLiving(99),date:md=>{window.__fakeDate=md},event:k=>ex&&ex.testLiving(200+k),evState:()=>ex&&ex.testLiving(210),me:()=>{const v=ex.testLiving(214);return [v>>8,v&255]},stamps:()=>ex&&ex.testLiving(211),lost:()=>ex&&ex.testLiving(212),bountyDone:()=>ex&&ex.testLiving(213),station:()=>ex&&ex.testLiving(215),quests:()=>ex&&ex.testLiving(216),qtalk:()=>ex&&ex.testLiving(217),chapter:()=>ex&&ex.testLiving(219),setch:c=>ex&&ex.testLiving(230+c),setl:(i,v)=>ex&&ex.testLiving(100000+i*256+v),duel:()=>ex&&ex.testLiving(220),win:()=>ex&&ex.testLiving(223),toSaga:()=>ex&&ex.testLiving(224),starter:()=>ex&&ex.testLiving(225),daycare:()=>ex&&ex.testLiving(221),wearAll:()=>ex&&ex.testLiving(222),caught:id=>ex&&ex.testLiving(1000+id),hour:h=>ex&&ex.testLiving(100+h),living:()=>ex&&Array.from({length:9},(_,k)=>{const v=ex.testLiving(k);return v?[(v>>8&255)-64,(v&255)-64,v>>16]:null})};
 boot();
 }
 addEventListener('resize',()=>requestAnimationFrame(placeBattleBack));
