@@ -368,8 +368,9 @@ function unlockAudio(){
 function stopSong(){if(song){const s=song;song=null;try{s.g.gain.setTargetAtTime(0,actx.currentTime,.05);s.src.stop(actx.currentTime+.3)}catch(e){}}}
 function playSong(addr,len,vol){
  if(!actx)return;
- const key=addr+':'+len;let data=songCache.get(key);
- if(!data){data=decode(new Uint8Array(mem.buffer,addr,len));songCache.set(key,data)}
+ const b=new Uint8Array(mem.buffer,addr,len);let h=len;for(let i=0;i<len;i+=997)h=(h*31+b[i])>>>0;
+ const key=len+':'+h;let data=songCache.get(key);
+ if(!data){data=decode(b);songCache.set(key,data)}
  const rate=33513982/2/1023,buf=actx.createBuffer(1,data.length,rate);buf.copyToChannel?buf.copyToChannel(data,0):buf.getChannelData(0).set(data);
  const src=actx.createBufferSource();src.buffer=buf;src.loop=true;
  const g=actx.createGain();g.gain.value=0;g.gain.setTargetAtTime(vol,actx.currentTime,.03);src.connect(g);g.connect(master);src.start();
