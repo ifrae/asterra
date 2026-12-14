@@ -333,9 +333,15 @@ for(const t of ['pointerup','pointercancel'])addEventListener(t,e=>{const g=gest
 addEventListener('contextmenu',e=>e.preventDefault());
 document.addEventListener('gesturestart',e=>e.preventDefault());
 const KEYS={ArrowUp:'UP',ArrowDown:'DOWN',ArrowLeft:'LEFT',ArrowRight:'RIGHT',KeyW:'UP',KeyS:'DOWN',KeyA:'LEFT',KeyD:'RIGHT',KeyX:'A',KeyK:'A',Space:'A',KeyZ:'B',KeyJ:'B',Escape:'B',Enter:'START',ShiftLeft:'SELECT',ShiftRight:'SELECT',Backspace:'SELECT',KeyQ:'L',KeyE:'R'};
-addEventListener('keydown',e=>{if($('menu').classList.contains('open'))return;const k=KEYS[e.code];if(!k)return;e.preventDefault();unlockAudio();keyKeys|=BIT[k];latched|=BIT[k]});
-addEventListener('keyup',e=>{const k=KEYS[e.code];if(k)keyKeys&=~BIT[k]});
-addEventListener('blur',()=>{keyKeys=0;touchMap.clear();refreshTouch()});
+// Keys are tracked per physical key. Only the most recently pressed direction that is still held is sent,
+// so pressing W while D is held turns at once, and letting go of W goes back to D.
+const heldCodes=new Set(),dirOrder=[],DIRS=BIT.UP|BIT.DOWN|BIT.LEFT|BIT.RIGHT;
+function recomputeKeys(){let b=0;for(const c of heldCodes){const v=BIT[KEYS[c]];if(!(v&DIRS))b|=v}
+ if(dirOrder.length)b|=BIT[KEYS[dirOrder[dirOrder.length-1]]];keyKeys=b}
+addEventListener('keydown',e=>{if($('menu').classList.contains('open'))return;const k=KEYS[e.code];if(!k)return;e.preventDefault();if(e.repeat)return;unlockAudio();
+ heldCodes.add(e.code);if(BIT[k]&DIRS){const i=dirOrder.indexOf(e.code);if(i>=0)dirOrder.splice(i,1);dirOrder.push(e.code);latched=(latched&~DIRS)|BIT[k]}else latched|=BIT[k];recomputeKeys()});
+addEventListener('keyup',e=>{const k=KEYS[e.code];if(!k)return;heldCodes.delete(e.code);const i=dirOrder.indexOf(e.code);if(i>=0)dirOrder.splice(i,1);recomputeKeys()});
+addEventListener('blur',()=>{keyKeys=0;heldCodes.clear();dirOrder.length=0;touchMap.clear();refreshTouch()});
 function pollPads(){
  padKeys=0;if(!navigator.getGamepads)return;
  for(const g of navigator.getGamepads()){if(!g)continue;const p=i=>g.buttons[i]&&g.buttons[i].pressed;
@@ -430,9 +436,11 @@ function ambient(){if(!document.body.classList.contains('bands')||(ambN++&3))ret
 function loop(now){
  requestAnimationFrame(loop);
  if(!running||document.hidden||$('menu').classList.contains('open')){last=now;return}
- acc+=Math.min(100,now-last);last=now;
+ // Lock to the display: a 60 Hz frame that arrives a little early or late still runs exactly one game step,
+ // so steps never bunch up (two in one frame, none in the next), which reads as stutter.
+ let dt=Math.min(100,now-last);last=now;if(Math.abs(dt-FRAME)<2.5)dt=FRAME;acc+=dt;if(Math.abs(acc-FRAME)<2.5)acc=FRAME;
  let steps=0;framed=false;
- while(acc>=FRAME&&steps<4){pollPads();feedPulse();keys16[0]=0x3ff&~(touchKeys|keyKeys|padKeys|latched);latched=0;ex.step();pollMailbox();acc-=FRAME;steps++}
+ while(acc>=FRAME&&steps<4){pollPads();feedPulse();const held=touchKeys|keyKeys|padKeys,dir=latched&DIRS?latched&DIRS:held&DIRS;keys16[0]=0x3ff&~((held|latched)&~DIRS|dir);latched=0;ex.step();pollMailbox();acc-=FRAME;steps++}
  if(steps>=4)acc=0;
  if(framed){paint();ambient();updateTheme();updateHud();updateBattle();checkWants()}
  AsterraFX.frame(canvas,fxScene());
