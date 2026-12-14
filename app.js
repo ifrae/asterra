@@ -4,7 +4,7 @@ const BIT={A:1,B:2,SELECT:4,START:8,RIGHT:16,LEFT:32,UP:64,DOWN:128,R:256,L:512}
 const SAVE_TIME='asterra.saveTime.v1',CLOUD_SYNCED='asterra.cloudSynced.v1',SAVE_KEY='asterra.save.v1',PREF_KEY='asterra.prefs.v1',SAVE_BYTES=4096;
 const $=id=>document.getElementById(id);
 const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v);return true}catch(e){return false}}};
-let prefs={opacity:70,haptic:true,hideTouch:false,touchMenus:true,uiWorld:100,uiBattle:100};
+let prefs={fps:0,opacity:70,haptic:true,hideTouch:false,touchMenus:true,uiWorld:100,uiBattle:100};
 // Computers with a mouse and no touch screen start with the touch buttons hidden.
 if(!('ontouchstart' in window)&&matchMedia('(pointer:fine)').matches)prefs.hideTouch=true;
 try{Object.assign(prefs,JSON.parse(store.get(PREF_KEY)||'{}'))}catch(e){}
@@ -433,22 +433,28 @@ async function boot(){
 let last=0,acc=0;const FRAME=1000/59.83;
 const amb=$('amb'),actxA=amb.getContext('2d');let ambN=0;
 function ambient(){if(!document.body.classList.contains('bands')||(ambN++&3))return;actxA.drawImage(canvas,0,0,amb.width,amb.height)}
+// Frame rate cap from the menu (0 = match the screen). The game itself always steps 60 times a second;
+// extra frames on a fast screen draw the walk and camera part-way between steps.
+const FPS_STEPS=[30,60,90,120,144,165,240,0];let lastPaintT=0,fpsCount=0,fpsT=0,fpsShown=0;
 function loop(now){
  requestAnimationFrame(loop);
- if(!running||document.hidden||$('menu').classList.contains('open')){last=now;return}
+ if(!running||document.hidden||$('menu').classList.contains('open')){last=now;lastPaintT=now;return}
+ if(prefs.fps&&now-lastPaintT<1000/prefs.fps-1.5)return;
+ lastPaintT=now;fpsCount++;if(now-fpsT>=1000){fpsShown=Math.round(fpsCount*1000/(now-fpsT));fpsCount=0;fpsT=now;const v=$('fpsNow');if(v)v.textContent=fpsShown+' fps now'}
  // Lock to the display: a 60 Hz frame that arrives a little early or late still runs exactly one game step,
  // so steps never bunch up (two in one frame, none in the next), which reads as stutter.
  let dt=Math.min(100,now-last);last=now;if(Math.abs(dt-FRAME)<2.5)dt=FRAME;acc+=dt;if(Math.abs(acc-FRAME)<2.5)acc=FRAME;
  let steps=0;framed=false;
  while(acc>=FRAME&&steps<4){pollPads();feedPulse();const held=touchKeys|keyKeys|padKeys,dir=latched&DIRS?latched&DIRS:held&DIRS;keys16[0]=0x3ff&~((held|latched)&~DIRS|dir);latched=0;ex.step();pollMailbox();acc-=FRAME;steps++}
  if(steps>=4)acc=0;
+ if(!framed&&acc>0.5&&ex.render)ex.render(Math.floor(acc/FRAME*256));
  if(framed){paint();ambient();updateTheme();updateHud();updateBattle();checkWants()}
  AsterraFX.frame(canvas,fxScene());
 }
 
 // ---------- menu ----------
 const menu=$('menu');
-function openMenu(){menu.classList.add('open');$('touchMenus').checked=prefs.touchMenus;$('uiWorld').value=prefs.uiWorld;$('uiBattle').value=prefs.uiBattle;$('opacity').value=prefs.opacity;$('haptic').checked=prefs.haptic;$('hideTouch').checked=prefs.hideTouch;touchMap.clear();refreshTouch()}
+function openMenu(){menu.classList.add('open');$('touchMenus').checked=prefs.touchMenus;$('uiWorld').value=prefs.uiWorld;$('uiBattle').value=prefs.uiBattle;$('opacity').value=prefs.opacity;$('fps').value=Math.max(0,FPS_STEPS.indexOf(prefs.fps));fpsLabel();$('haptic').checked=prefs.haptic;$('hideTouch').checked=prefs.hideTouch;touchMap.clear();refreshTouch()}
 function closeMenu(){menu.classList.remove('open');last=performance.now()}
 $('menuBtn').addEventListener('click',openMenu);$('menuBtn').addEventListener('pointerdown',e=>e.stopPropagation());
 $('resume').addEventListener('click',closeMenu);
@@ -456,6 +462,8 @@ menu.addEventListener('click',e=>{if(e.target===menu)closeMenu()});
 $('opacity').addEventListener('input',e=>{prefs.opacity=+e.target.value;savePrefs();layout()});
 $('haptic').addEventListener('change',e=>{prefs.haptic=e.target.checked;savePrefs()});
 $('touchMenus').addEventListener('change',e=>{prefs.touchMenus=e.target.checked;savePrefs()});
+function fpsLabel(){$('fpsVal').textContent=prefs.fps?prefs.fps+' fps':'Max'}
+$('fps').addEventListener('input',e=>{prefs.fps=FPS_STEPS[+e.target.value];savePrefs();fpsLabel()});
 for(const id of ['uiWorld','uiBattle'])$(id).addEventListener('input',e=>{prefs[id]=+e.target.value;savePrefs();layout()});
 $('hideTouch').addEventListener('change',e=>{prefs.hideTouch=e.target.checked;savePrefs();layout()});
 addEventListener('keydown',e=>{if(e.code==='Escape'&&menu.classList.contains('open'))closeMenu();else if(e.code==='KeyM'&&running)openMenu()});
@@ -568,7 +576,7 @@ if('serviceWorker' in navigator&&location.protocol==='https:'){
  let swap=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!running&&!swap&&navigator.serviceWorker.controller){swap=true;location.reload()}});
 }
 // Console helpers for testing: asterraDebug.wild(id,level) meets a chosen wild Terra.
-window.asterraDebug={theme:t=>ex&&ex.testTheme(t),wild:(id,lv)=>ex&&ex.testWild(id,lv||10),cards:n=>ex&&ex.testCards(n),join:(id,lv)=>ex&&ex.testJoin(id,lv||8),travel:z=>ex&&ex.testTravel(z),place:(x,y)=>ex&&ex.testPlace(x,y),keeper:(z,i)=>ex&&ex.testKeeper(z,i),cosmetics:t=>ex&&ex.testCosmetics(t),relay:()=>ex&&ex.testRelay(),hud:()=>readHud(),battle:()=>ex&&readBattle(),egg:id=>ex&&ex.testEgg(id),status:(a,b)=>ex&&ex.testStatus(a,b),learn:(id,lv)=>ex&&ex.testLearn(id,lv||12),gender:id=>ex&&ex.testGender(id),tamer:()=>ex&&ex.testTamer(),pull:()=>ex&&ex.testLiving(99),date:md=>{window.__fakeDate=md},event:k=>ex&&ex.testLiving(200+k),evState:()=>ex&&ex.testLiving(210),me:()=>{const v=ex.testLiving(214);return [v>>8,v&255]},stamps:()=>ex&&ex.testLiving(211),lost:()=>ex&&ex.testLiving(212),bountyDone:()=>ex&&ex.testLiving(213),station:()=>ex&&ex.testLiving(215),quests:()=>ex&&ex.testLiving(216),qtalk:()=>ex&&ex.testLiving(217),chapter:()=>ex&&ex.testLiving(219),setch:c=>ex&&ex.testLiving(230+c),setl:(i,v)=>ex&&ex.testLiving(100000+i*256+v),duel:()=>ex&&ex.testLiving(220),win:()=>ex&&ex.testLiving(223),toSaga:()=>ex&&ex.testLiving(224),starter:()=>ex&&ex.testLiving(225),daycare:()=>ex&&ex.testLiving(221),wearAll:()=>ex&&ex.testLiving(222),caught:id=>ex&&ex.testLiving(1000+id),hour:h=>ex&&ex.testLiving(100+h),living:()=>ex&&Array.from({length:9},(_,k)=>{const v=ex.testLiving(k);return v?[(v>>8&255)-64,(v&255)-64,v>>16]:null})};
+window.asterraDebug={perf:()=>{let t=performance.now();for(let i=0;i<60;i++)ex.step();const a=(performance.now()-t)/60;t=performance.now();for(let i=0;i<60;i++)ex.render(128);const b=(performance.now()-t)/60;t=performance.now();for(let i=0;i<60;i++)paint();return [a,b,(performance.now()-t)/60]},theme:t=>ex&&ex.testTheme(t),wild:(id,lv)=>ex&&ex.testWild(id,lv||10),cards:n=>ex&&ex.testCards(n),join:(id,lv)=>ex&&ex.testJoin(id,lv||8),travel:z=>ex&&ex.testTravel(z),place:(x,y)=>ex&&ex.testPlace(x,y),keeper:(z,i)=>ex&&ex.testKeeper(z,i),cosmetics:t=>ex&&ex.testCosmetics(t),relay:()=>ex&&ex.testRelay(),hud:()=>readHud(),battle:()=>ex&&readBattle(),egg:id=>ex&&ex.testEgg(id),status:(a,b)=>ex&&ex.testStatus(a,b),learn:(id,lv)=>ex&&ex.testLearn(id,lv||12),gender:id=>ex&&ex.testGender(id),tamer:()=>ex&&ex.testTamer(),pull:()=>ex&&ex.testLiving(99),date:md=>{window.__fakeDate=md},event:k=>ex&&ex.testLiving(200+k),evState:()=>ex&&ex.testLiving(210),me:()=>{const v=ex.testLiving(214);return [v>>8,v&255]},stamps:()=>ex&&ex.testLiving(211),lost:()=>ex&&ex.testLiving(212),bountyDone:()=>ex&&ex.testLiving(213),station:()=>ex&&ex.testLiving(215),quests:()=>ex&&ex.testLiving(216),qtalk:()=>ex&&ex.testLiving(217),chapter:()=>ex&&ex.testLiving(219),setch:c=>ex&&ex.testLiving(230+c),setl:(i,v)=>ex&&ex.testLiving(100000+i*256+v),duel:()=>ex&&ex.testLiving(220),win:()=>ex&&ex.testLiving(223),toSaga:()=>ex&&ex.testLiving(224),starter:()=>ex&&ex.testLiving(225),daycare:()=>ex&&ex.testLiving(221),wearAll:()=>ex&&ex.testLiving(222),caught:id=>ex&&ex.testLiving(1000+id),hour:h=>ex&&ex.testLiving(100+h),living:()=>ex&&Array.from({length:9},(_,k)=>{const v=ex.testLiving(k);return v?[(v>>8&255)-64,(v&255)-64,v>>16]:null})};
 boot();
 }
 addEventListener('resize',()=>requestAnimationFrame(placeBattleBack));
