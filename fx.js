@@ -128,6 +128,7 @@ function init(parent){
 // Place the layer over the game canvas (same CSS box, same backing size).
 function place(src,left,top){if(!cv)return;cv.style.left=left+'px';cv.style.top=top+'px';cv.style.width=src.style.width;cv.style.height=src.style.height;cv.style.borderRadius=src.style.borderRadius;
  if(cv.width!==src.width||cv.height!==src.height){cv.width=src.width;cv.height=src.height;}fresh=true;}
+let liteT=0;
 function changed(){fresh=true}
 // In-game day: a 20-minute cycle. Daylight (5:00 to 21:00) runs one game hour per real
 // minute, the night hours pass twice as fast. The cycle is kept in localStorage so it
@@ -146,23 +147,26 @@ function frame(src,scene){
  const want=!!(gl&&scene&&scene.level>0);
  if(want!==on){on=want;cv.style.display=on?'block':'none';fresh=true}
  if(!on)return;
- const now=(performance.now()-t0)/1000;
+ const now=(performance.now()-t0)/1000,lite=scene.level===3;
+ // Lite: no weather, so the picture only changes with a new game frame or the slow day clock.
+ if(lite){if(!fresh&&now-liteT<1)return;liteT=now}
  if(fresh){gl.bindTexture(gl.TEXTURE_2D,tex);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,src);fresh=false}
  const zc=Z[Math.max(0,Math.min(Z.length-1,scene.zone|0))],room=scene.kind==='room';
  const s=room||scene.zone===4||scene.zone===10?{night:0,dawn:0,dusk:0}:sky();
  if(scene.zone===9)s.night=Math.max(s.night,.85);
- const amt=scene.level>=2?1.15:.8;
+ const amt=lite?.55:scene.level>=2?1.15:.8;
  let w1=zc[0],w2=zc[1],w3=zc[2];
+ if(lite){w1=[0,0,0,0];w2=[0,0,0,0];w3=[0,0,0,zc[2][3]]}
  if(room){w1=[0,0,0,0];w2=[0,.5,0,0];w3=[0,0,0,0]}
  // Rain comes and goes.
- if(w1[0]>0){const k=.45+.55*Math.max(0,Math.sin(now*.021)*.5+.5);w1=[w1[0]*k,w1[1],w1[2],w1[3]];
+ if(w1[0]>0&&!lite){const k=.45+.55*Math.max(0,Math.sin(now*.021)*.5+.5);w1=[w1[0]*k,w1[1],w1[2],w1[3]];
   if(now>nextBolt){if(nextBolt&&Math.random()<.5)flashT=now;nextBolt=now+8+Math.random()*16}}
  const fl=Math.max(0,1-(now-flashT)*4)*(now-flashT<.6?(Math.sin((now-flashT)*40)>0?1:.4):0);
  gl.viewport(0,0,cv.width,cv.height);
  gl.uniform1i(U.T,0);gl.uniform2f(U.R,cv.width,cv.height);gl.uniform1f(U.t,now);gl.uniform1f(U.amt,amt);gl.uniform1f(U.soft,scene.kind==='battle'?1:0);   // battles keep Terra close to their true colours at night
  gl.uniform1f(U.wx,scene.level>=2?.6:.3);   // weather stays in the background: 30% by default, 60% on High
  gl.uniform1f(U.night,s.night);gl.uniform1f(U.dusk,s.dusk);gl.uniform1f(U.dawn,s.dawn);gl.uniform1f(U.flash,fl);gl.uniform1f(U.wind,zc[4]);
- gl.uniform1f(U.bloomK,room?.6:1);gl.uniform4fv(U.W1,w1);gl.uniform4fv(U.W2,w2);gl.uniform4fv(U.W3,room?[0,0,0,0]:w3);gl.uniform3fv(U.tint,room?[1.04,.98,.92]:zc[3]);
+ gl.uniform1f(U.bloomK,lite?0:room?.6:1);gl.uniform4fv(U.W1,w1);gl.uniform4fv(U.W2,w2);gl.uniform4fv(U.W3,room?[0,0,0,0]:w3);gl.uniform3fv(U.tint,room?[1.04,.98,.92]:zc[3]);
  gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
 }
 return {init,place,changed,frame,get ok(){return !!gl},debug(hr){hourOverride=hr},rested,hour:gameHour,setHour};
