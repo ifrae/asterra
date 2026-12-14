@@ -414,8 +414,10 @@ function setLoad(t,f){$('loadText').textContent=t;if(f!=null)$('bar').firstEleme
 async function boot(){
  layout();
  try{
-  const WT=10.7e6;
-  const wasm=await fetchBytes('game.wasm',g=>setLoad('Loading the habitats  '+(g/1048576).toFixed(1)+' MB',Math.min(1,g/WT)));
+  // The module comes in two halves (hosts cap single files at 32 MiB); fetch both, then join.
+  const WT=38e6,got=[0,0],show=()=>{const g=got[0]+got[1];setLoad('Loading the habitats  '+(g/1048576).toFixed(1)+' MB',Math.min(1,g/WT))};
+  const halves=await Promise.all([0,1].map(i=>fetchBytes('game'+i+'.wasm',g=>{got[i]=g;show()})));
+  const wasm=new Uint8Array(halves[0].length+halves[1].length);wasm.set(halves[0],0);wasm.set(halves[1],halves[0].length);
   setLoad('Waking the Weather Bell',1);
   const {instance}=await WebAssembly.instantiate(wasm,{env});
   ex=instance.exports;mem=ex.memory;
