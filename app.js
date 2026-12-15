@@ -36,7 +36,7 @@ function layout(){
  else{// Landscape fills the whole display, under the notch and the home bar: the
   // game's side wings are scenery, so trimming a sliver of them is fine.
   aw=W;ah=H;top=0;left=0;const fit=Math.min(W/416,H/192),cover=Math.max(W/416,H/192);
-  s=cover/fit<=1.12?cover:fit;}
+  const touch=matchMedia('(pointer:coarse)').matches;s=touch&&cover/fit<=1.12?cover:fit;}
  const w=Math.round(416*s),h=Math.round(192*s);
  Object.assign(box.style,{left:left+'px',top:top+'px',width:aw+'px',height:ah+'px',overflow:'hidden'});
  canvas.style.width=w+'px';canvas.style.height=h+'px';canvas.style.flex='none';canvas.style.borderRadius=portrait?'6px':'0';
@@ -339,7 +339,7 @@ const KEYS={ArrowUp:'UP',ArrowDown:'DOWN',ArrowLeft:'LEFT',ArrowRight:'RIGHT',Ke
 const heldCodes=new Set(),dirOrder=[],DIRS=BIT.UP|BIT.DOWN|BIT.LEFT|BIT.RIGHT;
 function recomputeKeys(){let b=0;for(const c of heldCodes){const v=BIT[KEYS[c]];if(!(v&DIRS))b|=v}
  if(dirOrder.length)b|=BIT[KEYS[dirOrder[dirOrder.length-1]]];keyKeys=b}
-addEventListener('keydown',e=>{if($('menu').classList.contains('open'))return;const k=KEYS[e.code];if(!k)return;e.preventDefault();if(e.repeat)return;unlockAudio();
+addEventListener('keydown',e=>{if($('menu').classList.contains('open')||$('quitBox').classList.contains('open'))return;const k=KEYS[e.code];if(!k)return;e.preventDefault();if(e.repeat)return;unlockAudio();
  heldCodes.add(e.code);if(BIT[k]&DIRS){const i=dirOrder.indexOf(e.code);if(i>=0)dirOrder.splice(i,1);dirOrder.push(e.code);latched=(latched&~DIRS)|BIT[k]}else latched|=BIT[k];recomputeKeys()});
 addEventListener('keyup',e=>{const k=KEYS[e.code];if(!k)return;heldCodes.delete(e.code);const i=dirOrder.indexOf(e.code);if(i>=0)dirOrder.splice(i,1);recomputeKeys()});
 addEventListener('blur',()=>{keyKeys=0;heldCodes.clear();dirOrder.length=0;touchMap.clear();refreshTouch()});
@@ -396,11 +396,13 @@ document.addEventListener('visibilitychange',()=>{if(!actx)return;if(document.hi
 // ---------- game ----------
 let ex=null,mem=null,keys16=null,running=false;
 const startTime=performance.now();
+let lastSaveCode=null;
 const env={
+ saveQuit:ok=>{saveQuitFlow(ok)},
  today:()=>{if(window.__fakeDate)return window.__fakeDate;const d=new Date();return (d.getMonth()+1)*100+d.getDate()},
  ticks:()=>(Math.floor((performance.now()-startTime)*32.728)>>>0),
  frame:p=>{if(!img||img.data.buffer!==mem.buffer)img=new ImageData(new Uint8ClampedArray(mem.buffer,p,416*192*4),416,192);framed=true},
- persist:(p,n)=>{const d=new Uint8Array(mem.buffer,p,SAVE_BYTES),code=b64(d);if(!store.set(SAVE_KEY,code))toast('Could not store the save on this device');store.set(SAVE_TIME,String(Date.now()));cloudPush(code)}
+ persist:(p,n)=>{const d=new Uint8Array(mem.buffer,p,SAVE_BYTES),code=b64(d);lastSaveCode=code;if(!store.set(SAVE_KEY,code))toast('Could not store the save on this device');store.set(SAVE_TIME,String(Date.now()));cloudPush(code)}
 };
 let framed=false;
 async function fetchBytes(url,onProgress){
@@ -441,7 +443,7 @@ function ambient(){if(!document.body.classList.contains('bands')||(ambN++&(lastH
 const FPS_STEPS=[30,60,90,120,144,165,240,0];let lastPaintT=0,fpsCount=0,fpsT=0,fpsShown=0;
 function loop(now){
  requestAnimationFrame(loop);
- if(!running||document.hidden||$('menu').classList.contains('open')){last=now;lastPaintT=now;return}
+ if(!running||document.hidden||$('menu').classList.contains('open')||$('quitBox').classList.contains('open')){last=now;lastPaintT=now;return}
  {const lite=lastHud&&lastHud.fx===3,cap=lite?(prefs.fps?Math.min(prefs.fps,30):30):prefs.fps;if(cap&&now-lastPaintT<1000/cap-1.5)return;}   // Lite effects: 30 fps at most
  lastPaintT=now;fpsCount++;if(now-fpsT>=1000){fpsShown=Math.round(fpsCount*1000/(now-fpsT));fpsCount=0;fpsT=now;const v=$('fpsNow');if(v)v.textContent=fpsShown+' fps now'}
  // Lock to the display: a 60 Hz frame that arrives a little early or late still runs exactly one game step,
@@ -582,6 +584,23 @@ if('serviceWorker' in navigator&&location.protocol==='https:'){
 }
 // Console helpers for testing: asterraDebug.wild(id,level) meets a chosen wild Terra.
 window.asterraDebug={perf:()=>{let t=performance.now();for(let i=0;i<60;i++)ex.step();const a=(performance.now()-t)/60;t=performance.now();for(let i=0;i<60;i++)ex.render(128);const b=(performance.now()-t)/60;t=performance.now();for(let i=0;i<60;i++)paint();return [a,b,(performance.now()-t)/60]},theme:t=>ex&&ex.testTheme(t),wild:(id,lv)=>ex&&ex.testWild(id,lv||10),cards:n=>ex&&ex.testCards(n),join:(id,lv)=>ex&&ex.testJoin(id,lv||8),travel:z=>ex&&ex.testTravel(z),place:(x,y)=>ex&&ex.testPlace(x,y),keeper:(z,i)=>ex&&ex.testKeeper(z,i),cosmetics:t=>ex&&ex.testCosmetics(t),relay:()=>ex&&ex.testRelay(),hud:()=>readHud(),battle:()=>ex&&readBattle(),egg:id=>ex&&ex.testEgg(id),status:(a,b)=>ex&&ex.testStatus(a,b),learn:(id,lv)=>ex&&ex.testLearn(id,lv||12),gender:id=>ex&&ex.testGender(id),tamer:()=>ex&&ex.testTamer(),pull:()=>ex&&ex.testLiving(99),date:md=>{window.__fakeDate=md},event:k=>ex&&ex.testLiving(200+k),evState:()=>ex&&ex.testLiving(210),me:()=>{const v=ex.testLiving(214);return [v>>8,v&255]},stamps:()=>ex&&ex.testLiving(211),lost:()=>ex&&ex.testLiving(212),bountyDone:()=>ex&&ex.testLiving(213),station:()=>ex&&ex.testLiving(215),quests:()=>ex&&ex.testLiving(216),qtalk:()=>ex&&ex.testLiving(217),chapter:()=>ex&&ex.testLiving(219),setch:c=>ex&&ex.testLiving(230+c),setl:(i,v)=>ex&&ex.testLiving(100000+i*256+v),duel:()=>ex&&ex.testLiving(220),win:()=>ex&&ex.testLiving(223),shop:()=>ex&&ex.testLiving(310),settings:()=>ex&&ex.testLiving(311),routes:()=>ex&&ex.testLiving(312),wander:()=>ex&&ex.testLiving(313),flee:()=>ex&&ex.testLiving(314),warden:()=>ex&&ex.testLiving(226),fight:()=>ex&&ex.testLiving(228),lead:i=>ex&&ex.testLiving(300+i),foe:()=>{const v=ex.testLiving(227);return [v>>16,v>>8&255,v&255]},toSaga:()=>ex&&ex.testLiving(224),starter:()=>ex&&ex.testLiving(225),daycare:()=>ex&&ex.testLiving(221),wearAll:()=>ex&&ex.testLiving(222),caught:id=>ex&&ex.testLiving(1000+id),hour:h=>ex&&ex.testLiving(100+h),living:()=>ex&&Array.from({length:9},(_,k)=>{const v=ex.testLiving(k);return v?[(v>>8&255)-64,(v&255)-64,v>>16]:null})};
+// Save and quit (field kit): the game has just written its save. Check the stored copy matches,
+// push the Claude account copy straight away, then say it is safe to close.
+async function saveQuitFlow(ok){
+ const box=$('quitBox'),title=$('quitTitle'),msg=$('quitMsg');
+ title.textContent='Saving...';msg.textContent='Checking your save.';box.classList.add('open');stopSong();
+ const code=lastSaveCode,local=!!(ok&&code&&store.get(SAVE_KEY)===code);
+ let cloud=null;
+ if(local&&cloudDoc){clearTimeout(cloudTimer);cloudQueued=null;
+  try{await Promise.race([cloudDoc.set({save:code,t:Date.now()}),new Promise((_,no)=>setTimeout(no,8000))]);cloud=true}catch(e){cloud=false}}
+ if(!local){title.textContent='Not saved';msg.textContent='The save could not be confirmed on this device. Keep playing and try again, or back up your save from the menu (\u2261 or M).';return}
+ title.textContent='Saved \u2713';
+ msg.textContent='Your expedition is saved on this device'+(cloud?' and with your Claude account':'')+'.'+(cloud===false?' The Claude account copy did not answer in time, so it will sync next time you play.':'')+' You can close this tab now.';
+ if(document.fullscreenElement&&document.exitFullscreen)document.exitFullscreen().catch(()=>{});
+ try{window.close()}catch(e){}
+}
+$('quitResume').addEventListener('click',()=>{$('quitBox').classList.remove('open');songKey='';last=performance.now()});
 boot();
 }
 addEventListener('resize',()=>requestAnimationFrame(placeBattleBack));
+
