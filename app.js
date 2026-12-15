@@ -4,10 +4,11 @@ const BIT={A:1,B:2,SELECT:4,START:8,RIGHT:16,LEFT:32,UP:64,DOWN:128,R:256,L:512}
 const SAVE_TIME='asterra.saveTime.v1',CLOUD_SYNCED='asterra.cloudSynced.v1',SAVE_KEY='asterra.save.v1',PREF_KEY='asterra.prefs.v1',SAVE_BYTES=4096;
 const $=id=>document.getElementById(id);
 const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v);return true}catch(e){return false}}};
-let prefs={fps:0,opacity:70,haptic:true,hideTouch:false,touchMenus:true,uiWorld:100,uiBattle:100};
+let prefs={volume:100,fps:0,opacity:70,haptic:true,hideTouch:false,touchMenus:true,uiWorld:100,uiBattle:100};
 // Computers with a mouse and no touch screen start with the touch buttons hidden.
 if(!('ontouchstart' in window)&&matchMedia('(pointer:fine)').matches)prefs.hideTouch=true;
 try{Object.assign(prefs,JSON.parse(store.get(PREF_KEY)||'{}'))}catch(e){}
+const volGain=()=>.85*Math.pow((prefs.volume??100)/100,2);
 const savePrefs=()=>store.set(PREF_KEY,JSON.stringify(prefs));
 if(prefs.v!==2){if(prefs.opacity===55)prefs.opacity=70;prefs.v=2}   // the old default was 55
 
@@ -368,7 +369,7 @@ function decode(bytes){
  return out;
 }
 function unlockAudio(){
- if(!actx){try{actx=new (window.AudioContext||window.webkitAudioContext)();master=actx.createGain();master.gain.value=.85;master.connect(actx.destination)}catch(e){return}}
+ if(!actx){try{actx=new (window.AudioContext||window.webkitAudioContext)();master=actx.createGain();master.gain.value=volGain();master.connect(actx.destination)}catch(e){return}}
  if(actx.state!=='running')actx.resume().catch(()=>{});
 }
 function stopSong(){if(song){const s=song;song=null;try{s.g.gain.setTargetAtTime(0,actx.currentTime,.05);s.src.stop(actx.currentTime+.3)}catch(e){}}}
@@ -456,12 +457,14 @@ function loop(now){
 
 // ---------- menu ----------
 const menu=$('menu');
-function openMenu(){menu.classList.add('open');$('touchMenus').checked=prefs.touchMenus;$('uiWorld').value=prefs.uiWorld;$('uiBattle').value=prefs.uiBattle;$('opacity').value=prefs.opacity;$('fps').value=Math.max(0,FPS_STEPS.indexOf(prefs.fps));fpsLabel();$('haptic').checked=prefs.haptic;$('hideTouch').checked=prefs.hideTouch;touchMap.clear();refreshTouch()}
+function openMenu(){menu.classList.add('open');$('touchMenus').checked=prefs.touchMenus;$('uiWorld').value=prefs.uiWorld;$('uiBattle').value=prefs.uiBattle;$('opacity').value=prefs.opacity;$('volume').value=prefs.volume??100;volLabel();$('fps').value=Math.max(0,FPS_STEPS.indexOf(prefs.fps));fpsLabel();$('haptic').checked=prefs.haptic;$('hideTouch').checked=prefs.hideTouch;touchMap.clear();refreshTouch()}
 function closeMenu(){menu.classList.remove('open');last=performance.now()}
 $('menuBtn').addEventListener('click',openMenu);$('menuBtn').addEventListener('pointerdown',e=>e.stopPropagation());
 $('resume').addEventListener('click',closeMenu);
 menu.addEventListener('click',e=>{if(e.target===menu)closeMenu()});
 $('opacity').addEventListener('input',e=>{prefs.opacity=+e.target.value;savePrefs();layout()});
+function volLabel(){$('volumeVal').textContent=(prefs.volume??100)+'%'}
+$('volume').addEventListener('input',e=>{prefs.volume=+e.target.value;savePrefs();volLabel();if(master)master.gain.setTargetAtTime(volGain(),actx.currentTime,.02)});
 $('haptic').addEventListener('change',e=>{prefs.haptic=e.target.checked;savePrefs()});
 $('touchMenus').addEventListener('change',e=>{prefs.touchMenus=e.target.checked;savePrefs()});
 function fpsLabel(){$('fpsVal').textContent=prefs.fps?prefs.fps+' fps':'Max'}
