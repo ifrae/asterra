@@ -416,6 +416,8 @@ async function fetchBytes(url,onProgress){
 function setLoad(t,f){$('loadText').textContent=t;if(f!=null)$('bar').firstElementChild.style.width=Math.round(f*100)+'%'}
 async function boot(){
  layout();
+ // The new Terra roster starts a fresh adventure; keep the old-roster save on this device, just in case.
+ try{const old=store.get(SAVE_KEY);if(old&&store.get('asterra.save.oldroster.v1')==null)store.set('asterra.save.oldroster.v1',old)}catch(e){}
  try{
   // The module comes in two halves (hosts cap single files at 32 MiB); fetch both, then join.
   const WT=38e6,got=[0,0],show=()=>{const g=got[0]+got[1];setLoad('Loading the habitats  '+(g/1048576).toFixed(1)+' MB',Math.min(1,g/WT))};
