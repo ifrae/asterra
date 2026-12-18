@@ -140,10 +140,11 @@ const tbar=id=>{const t=ex.types?ex.types(id):0,a=t>>4,c=t&15;return `<u class="
 const chip=t=>`<span class="tchip" style="background:${TCOL[t]}">${TYPES[t]}</span>`;
 const hpCol=f=>f>.5?'#5fd08a':f>.2?'#f0cc5c':'#ec5f78';
 function readBattle(){
- const v=new Int32Array(mem.buffer,ex.battle(),87);if(!v[0])return null;
+ const v=new Int32Array(mem.buffer,ex.battle(),121);if(!v[0])return null;
  const b={menu:v[1],cursor:v[2],count:v[3],canBack:v[4],kind:v[5],foe:v[6],flv:v[7],fhp:v[8],fmax:v[9],known:v[10],t1:v[11],t2:v[12],shiny:v[13],lead:v[14],lv:v[15],hp:v[16],hpMax:v[17],charge:v[18],xp:v[19],phase:v[20],foeCount:v[21],foeIndex:v[22],
   foeName:cstr(v[24]),leadName:cstr(v[25]),title:cstr(v[26]),log:cstr(v[27]),yGender:v[70],fGender:v[71],boost:v[72],myStatus:v[73],foeStatus:v[74],opts:[]};
  for(let i=0;i<b.count;i++)b.opts.push({id:v[28+i],type:v[34+i],mul:v[40+i],cost:v[46+i],off:v[52+i],label:cstr(v[58+i]),sub:cstr(v[64+i]),use:v[75+i],useMax:v[81+i]});
+ if(v[87]){b.dbl=1;b.dCur=v[88];b.units=[0,1,2,3].map(u=>({id:v[89+u],lv:v[93+u],hp:v[97+u],mx:v[101+u],st:v[105+u],chg:v[109+u],sex:v[113+u],name:cstr(v[117+u])}))}
  return b;
 }
 let battleKey='',battleMenuKey='';
@@ -176,9 +177,18 @@ function sexIcon(g){const m=SEX[g];if(!m)return '';const c=g===1?'#e0609a':'#3b8
  return `<svg width="${m[0].length*s}" height="${m.length*s}" viewBox="0 0 ${m[0].length} ${m.length}" shape-rendering="crispEdges" fill="${c}">${r}</svg>`}
 const ST=[null,['BURN','#e0662f'],['PSN','#9a4fc4'],['CHILL','#4fb2d8'],['JOLT','#d9b021'],['DAZE','#8c7a6a']];
 function stChip(s){const c=ST[s];return c?`<span class="stchip" style="background:${c[1]}">${c[0]}</span>`:''}
+// Double battles: four compact cards (yours on the left, theirs on the right). In the aiming
+// step the foe cards are buttons too.
+function dblCards(b){
+ const box=$('bDbl');const card=(u,i)=>{const d=b.units[u],mine=u<2,cls='dcard '+(mine?'mine':'foe')+(d.id?'':' gone')+(mine&&b.dCur===u?' turn':'')+(!mine&&b.menu===7&&b.cursor===u-2?' aim':'')+(!mine&&b.menu===7?' pick':'');
+  const f=d.mx?d.hp/d.mx:0;
+  return `<div class="${cls}" data-u="${u}"><div class="dh"><span class="bname">${esc(d.name||'—')}</span><i class="sex">${sexIcon(d.sex)}</i>${stChip(d.st)}<span class="blv">Lv ${d.lv}</span></div><div class="bhp"><b style="width:${f*100}%;background:${hpCol(f)}"></b></div>${mine?`<div class="dm"><span>HP ${d.hp}/${d.mx}</span><span class="pips">${[0,1,2].map(i=>`<i class="${i<d.chg?'on':''}"></i>`).join('')}</span></div>`:''}</div>`};
+ box.innerHTML=`<div class="dcol l">${card(0)}${card(1)}</div><div class="dcol r">${card(2)}${card(3)}</div>`;
+}
 function updateBattle(){
  const b=readBattle();document.body.classList.toggle('battle',!!b);if(!b){battleKey='';return}
  const key=JSON.stringify(b);if(key===battleKey)return;battleKey=key;
+ document.body.classList.toggle('dbl',!!b.dbl);if(b.dbl)dblCards(b);else{
  $('yName').textContent=b.leadName;$('ySex').innerHTML=sexIcon(b.yGender);$('ySt').innerHTML=stChip(b.myStatus);{const t=ex.types?ex.types(b.lead):0,a=t>>4,c=t&15;$('yType').innerHTML=t?chip(a)+(c!==a?' '+chip(c):''):''}$('yLv').textContent='Lv '+b.lv;
  const yf=b.hpMax?b.hp/b.hpMax:0;Object.assign($('yBar').style,{width:yf*100+'%',background:hpCol(yf)});
  $('yHp').textContent=`HP ${b.hp}/${b.hpMax}`;$('yChg').innerHTML=[0,1,2].map(i=>`<i class="${i<b.charge?'on':''}"></i>`).join('');$('yXp').style.width=b.xp+'%';
@@ -188,13 +198,15 @@ function updateBattle(){
  $('fType').innerHTML=b.known?chip(b.t1)+(b.t2!==b.t1?' '+chip(b.t2):''):'<span class="tchip unk" title="Beat one to learn its type">???</span>';
  $('fTeam').innerHTML=b.foeCount>1?Array.from({length:b.foeCount},(_,i)=>`<i class="${i>=b.foeIndex?'on':''}"></i>`).join(''):'';
  const nx=$('fNext');nx.textContent=b.phase===3?'Trained foe':b.phase===1?'Next: HEAVY hit':b.phase===2?'Next: resting':'Next: quick hit';nx.className='next'+(b.phase===1?' heavy':'');
+ }
  if($('bLog').textContent!==b.log){$('bLog').textContent=b.log;requestAnimationFrame(placeBattleBack)}
- const m=$('bMenu'),grid=b.menu===1||b.menu===2||b.menu===4?'g2':'g3';m.classList.remove('g2','g3');m.classList.add(grid);
+ const m=$('bMenu'),grid=b.menu===1||b.menu===2||b.menu===4||b.menu===7||b.menu===8?'g2':'g3';m.classList.remove('g2','g3');m.classList.add(grid);
  m.classList.toggle('armed',!!b.boost);const mk=JSON.stringify([b.menu,b.opts,b.canBack]);
  if(mk!==battleMenuKey){battleMenuKey=mk;
   m.innerHTML=b.opts.map((o,i)=>{
    if(b.menu===4&&!o.id)return '';
    let cls='opt'+(o.off?' off':''),extra='',sub=esc(o.sub);
+   if(b.dbl&&b.menu===1&&i===b.count-1)return `<div class="opt ward" data-i="${i}"><span class="on1">Ward</span><span class="sub">${sub}</span></div>`;
    if(b.menu===1){cls+=' mv';extra=`<span class="stripe" style="background:${TCOL[o.type]||'#888'}"></span>`;
     if(o.mul){cls+=' hasmul';extra+=o.mul<0?'<span class="mul mu">?</span>':`<span class="mul m${o.mul}">${MULS[o.mul]}</span>`}
     if(o.cost)sub+=`<span class="cost">${'<i></i>'.repeat(o.cost)}</span>`;if(o.useMax)extra+=`<span class="uses${o.use?o.use*4<=o.useMax?' low':'':' out'}">${o.use}/${o.useMax}</span>`;if(o.id){cls+=' canboost';extra+='<span class="boost">⇡</span>'}}
@@ -218,6 +230,7 @@ function placeBattleBack(){const bb=$('bBack'),r=$('bMenu').getBoundingClientRec
   else if(r.width)Object.assign(lg.style,{position:'fixed',left:Math.round(r.left)+'px',width:Math.round(r.width)+'px',boxSizing:'border-box',top:'auto',bottom:Math.round(innerHeight-r.top+6)+'px',transform:'none',fontSize:'',height:'',display:'',minHeight:''});}
  if(!r.width)return;
  bb.style.left=Math.round(r.right+6)+'px';bb.style.top=Math.round(r.top)+'px';bb.style.height=Math.round(r.height)+'px';}
+$('bDbl').addEventListener('pointerdown',e=>{const c=e.target.closest('.dcard.foe.pick');if(!c||!ex)return;e.preventDefault();unlockAudio();haptic();ex.battleTap(+c.dataset.u-2)});
 $('bBack').addEventListener('pointerdown',e=>{if(!ex)return;e.preventDefault();e.stopPropagation();unlockAudio();haptic();ex.battleTap(-2)});
 // Moves: drag a move upward (like a keyboard key's alternate) to overcharge it.
 let boostDrag=null;
@@ -330,7 +343,7 @@ function gestureEnd(g,x,y,t){
  const c=$('screen').getBoundingClientRect();if(!ex||x<c.left||x>c.right||y<c.top||y>c.bottom)return;
  if(ex.tap(Math.floor((x-c.left)/c.width*416),Math.floor((y-c.top)/c.height*192)))haptic();
 }
-addEventListener('pointerdown',e=>{if(e.button>0||!document.body.classList.contains('touchmenu')||e.target.closest('#menu,#menuBtn,#backBtn,#bBack,#bMenu,#party'))return;
+addEventListener('pointerdown',e=>{if(e.button>0||!document.body.classList.contains('touchmenu')||e.target.closest('#menu,#menuBtn,#backBtn,#bBack,#bMenu,#party,#bDbl .pick'))return;
  unlockAudio();gest.set(e.pointerId,{x:e.clientX,y:e.clientY,n:0,axis:'',hist:[[e.timeStamp,e.clientY]],slot:lastHud&&lastHud.mode===21?partySlotAt(e.clientX,e.clientY):-1,over:-1,drag:false})},{passive:true});
 addEventListener('pointermove',e=>{const g=gest.get(e.pointerId);if(g)gestureMove(g,e.clientX,e.clientY,e.timeStamp)},{passive:true});
 const pad=$('pad');

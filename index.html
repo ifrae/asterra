@@ -131,6 +131,18 @@ body.battle #battle{display:block}
 .next{font-size:.84em}.next.heavy{color:#ff9d8f;font-weight:700}
 #bLog{position:absolute;left:50%;transform:translateX(-50%);top:calc(var(--ht) + 22px);width:min(34%,300px);padding:6px 10px;border-radius:12px;background:rgba(10,16,30,.55);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);color:#f4f7fb;line-height:1.3;text-align:center;text-wrap:balance;min-height:2.2em}
 #bLog:empty{display:none}
+#bDbl{display:none}body.dbl #bDbl{display:block}body.dbl #bYou,body.dbl #bFoe{display:none}
+#bDbl .dcol{position:absolute;top:var(--bt,var(--ht));width:min(27%,calc(220px*var(--hs,1)));display:flex;flex-direction:column;gap:6px}
+#bDbl .dcol.l{left:var(--hl)}#bDbl .dcol.r{right:var(--hr)}
+.dcard{position:relative;padding:4px 8px 7px;background:var(--wCard);border:2px solid var(--wLine);border-radius:6px;box-shadow:inset 0 2px 0 var(--wHi),inset 0 -4px 0 var(--wLip),0 2px 0 rgba(40,24,16,.28);color:var(--wInk);font-size:.86em}
+.dcard.mine{border-left:4px solid #7cc8f0}.dcard.foe{border-right:4px solid #f08a7c}
+.dcard.turn{outline:3px solid #f2c94c;outline-offset:1px}.dcard.pick{cursor:pointer;pointer-events:auto}.dcard.aim{outline:3px solid #f2c94c;outline-offset:1px;background:#fbefc4}
+.dcard.gone{opacity:.45}
+#bMenu .opt.ward{grid-column:1/-1;display:flex;flex-direction:row;align-items:baseline;justify-content:center;gap:10px;padding-top:3px;padding-bottom:5px!important;min-height:0}
+.dcard .dh{display:flex;align-items:center;gap:4px;white-space:nowrap}.dcard .dh .blv{margin-left:auto}
+.dcard .bhp{position:relative;height:7px;margin:3px 0 2px;background:rgba(0,0,0,.25);border-radius:0;overflow:hidden}.dcard .bhp b{position:absolute;left:0;top:0;bottom:0}
+.dcard .dm{display:flex;justify-content:space-between;align-items:center;font-size:.9em}
+body.portrait #bDbl .dcol{top:auto;bottom:calc(100% - var(--gt) + 10px);width:calc(50% - 18px)}body.portrait #bDbl .dcol.l{left:calc(var(--sl) + 12px)}body.portrait #bDbl .dcol.r{right:calc(var(--sr) + 12px)}
 #bMenu{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(var(--sb) + 32px);display:grid;gap:4px;font-size:.92em;pointer-events:auto}
 #bMenu.g3{grid-template-columns:repeat(3,calc(96px*var(--hs,1)))}
 #bMenu.g2{grid-template-columns:repeat(2,calc(176px*var(--hs,1)))}
@@ -258,6 +270,7 @@ body.portrait .bmeta{flex-wrap:wrap;row-gap:2px}
  <div id="battle">
   <div class="bcard" id="bYou"><div class="bhead"><span class="btag">YOU</span><span class="bname" id="yName"></span><span class="blv" id="yLv"></span></div><div class="bhp"><b id="yBar"></b></div><div class="bmeta"><span class="bl"><i class="sex" id="ySex"></i><span class="btypes" id="yType"></span><span id="ySt"></span></span><span id="yHp" style="margin-left:auto"></span><span class="pips" id="yChg" title="Charge"></span></div><div class="bxp"><b id="yXp"></b></div></div>
   <div class="bcard" id="bFoe"><div class="bhead"><span class="btag" id="fTag">WILD</span><span class="bname" id="fName"></span><span class="blv" id="fLv"></span></div><div class="bhp"><b id="fBar"></b></div><div class="bmeta"><span class="next" id="fNext"></span><span class="pips" id="fTeam"></span><span class="bl" style="margin-right:auto"><i class="sex" id="fSex"></i><span class="btypes" id="fType"></span><span id="fSt"></span></span></div></div>
+  <div id="bDbl"></div>
   <div id="bLog" aria-live="polite"></div>
   <div id="bMenu"></div>
   <div class="opt back" id="bBack" aria-label="Back"><svg viewBox="0 0 12 20" width="40%" style="max-width:20px" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3 3 10l6 7"/></svg></div>
