@@ -30,10 +30,14 @@ float dots(vec2 uv,float sc,vec2 vel,float size,float dens,float sway,float seed
  vec2 o=vec2(h(id+seed+1.3),h(id+seed+2.7))-.5;
  return smoothstep(size,size*.25,length(f-o*.6));
 }
-float rain(vec2 uv,float sc,float sp,float seed){
- uv.x+=uv.y*(.12+wind*.25);vec2 p=uv*vec2(sc,sc*.1)+vec2(0.,t*sp);vec2 id=floor(p),f=fract(p);
- if(h(id+seed)>.5)return 0.;float x=h(id+seed+5.)*.8+.1;
- return smoothstep(.05,0.,abs(f.x-x))*smoothstep(0.,.35,f.y)*smoothstep(1.,.6,f.y);
+// Pixel rain: short 1-pixel dashes on the game's own pixel grid (192 rows), sparse and soft.
+float pxRain(vec2 uv,float cell,float len,float sp,float dens,float seed){
+ float ps=R.y/192.;vec2 g=floor(vec2(uv.x*R.x,(1.-uv.y)*R.y)/ps);
+ float y=g.y-floor(t*sp);float x=g.x+floor(y*(.18+wind*.3)/4.);
+ vec2 id=floor(vec2(x/cell,y/(cell*2.)));vec2 l=vec2(mod(x,cell),mod(y,cell*2.));
+ if(h(id+seed)>dens)return 0.;
+ float cx=floor(h(id+seed+5.)*cell),cy=floor(h(id+seed+9.)*(cell*2.-len));
+ return (abs(l.x-cx)<.5&&l.y>=cy&&l.y<cy+len)?1.:0.;
 }
 void main(){
  vec2 uv=v,a=vec2(R.x/R.y,1.),q=uv*a;
@@ -67,9 +71,10 @@ void main(){
  if(W3.x>0.){float y=uv.y-.72-.08*sin(q.x*2.2+t*.25)-.06*fbm(vec2(q.x*3.,t*.1));float band=exp(-y*y*90.)*fbm(vec2(q.x*9.,t*.3));
   c+=mix(vec3(.25,1.,.7),vec3(.7,.35,1.),.5+.5*sin(q.x*1.5+t*.2))*band*W3.x*.9*wx;}
  float A=wx;
- // Rain: three depths of streaks, darker sky, the odd lightning flash.
- if(W1.x>0.){c*=1.-.12*W1.x*A;c=mix(c,c*vec3(.85,.93,1.05),.4*W1.x*A);
-  float rr=rain(q,22.,2.6,1.)*.55+rain(q,38.,3.4,7.)*.4+rain(q,70.,4.,13.)*.25;c+=vec3(.75,.85,1.)*rr*W1.x*.9*A;c+=flash*vec3(.9,.95,1.)*.5;}
+ // Rain: two layers of small pixel drops, a slightly cooler sky, the odd lightning flash.
+ if(W1.x>0.){c*=1.-.05*W1.x*A;c=mix(c,c*vec3(.9,.95,1.03),.25*W1.x*A);
+  float rr=max(pxRain(uv,13.,3.,96.,.55,1.)*.75,pxRain(uv,9.,2.,64.,.45,7.)*.4);
+  c=mix(c,vec3(.82,.9,1.),rr*W1.x*(.35+.65*A));c+=flash*vec3(.9,.95,1.)*.35;}
  // Snow.
  if(W1.y>0.){float s=0.;vec2 wv=vec2(-wind*1.6,1.);
   s+=dots(q,6.,wv*.5,.13,.55,.35,1.);s+=dots(q,10.,wv*.38,.11,.55,.3,4.)*.8;s+=dots(q,17.,wv*.27,.09,.6,.25,9.)*.55;
