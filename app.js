@@ -11,6 +11,13 @@ try{Object.assign(prefs,JSON.parse(store.get(PREF_KEY)||'{}'))}catch(e){}
 const volGain=()=>.85*Math.pow((prefs.volume??100)/100,2);
 const savePrefs=()=>store.set(PREF_KEY,JSON.stringify(prefs));
 if(prefs.v!==2){if(prefs.opacity===55)prefs.opacity=70;prefs.v=2}   // the old default was 55
+// Graphics switches (Settings > Graphics). The page's shader reads window.asterraGfx; the game gets the bits it draws itself.
+const GFX_KEYS=['weather','lightning','ambient','atmos','daylight','bloom','tint','vignette','dof','arrow','banner'];
+const GFX_PRESETS={all:{},clean:{lightning:false,ambient:false,atmos:false,vignette:false,dof:false},fast:{weather:false,lightning:false,ambient:false,atmos:false,bloom:false,vignette:false,dof:false}};
+prefs.gfx=Object.assign(Object.fromEntries(GFX_KEYS.map(k=>[k,true])),prefs.gfx||{});
+window.asterraGfx=prefs.gfx;
+function gfxBits(){const g=prefs.gfx;return (g.weather?0:1)|(g.ambient?0:4)|(g.daylight?0:16)|(g.dof?0:256)|(g.arrow?0:512)|(g.banner?0:1024)}
+function applyGfx(){window.asterraGfx=prefs.gfx;if(typeof ex!=='undefined'&&ex&&ex.setGfx)ex.setGfx(gfxBits());if(window.AsterraFX)AsterraFX.changed()}
 
 function toast(t){const e=$('toast');e.textContent=t;e.classList.add('show');clearTimeout(toast.h);toast.h=setTimeout(()=>e.classList.remove('show'),2200)}
 const b64=u8=>{let s='';for(let i=0;i<u8.length;i++)s+=String.fromCharCode(u8[i]);return btoa(s)};
@@ -110,6 +117,7 @@ function placeHud(h){
 function updateHud(){
  const h=readHud();if(!h)return;lastHud=h;
  if(ex.setTouchUI)ex.setTouchUI(prefs.touchMenus?1:0);
+ if(ex.setGfx)ex.setGfx(gfxBits());
  {const on=touchMenuOn();if(on!==document.body.classList.contains('touchmenu')){document.body.classList.toggle('touchmenu',on);requestAnimationFrame(placeBattleBack)}}
  if(ex.clockText){h.clock=cstr(ex.clockText());h.ph=ex.clockPhase()}
  const key=JSON.stringify(h);if(key===hudKey)return;hudKey=key;
@@ -461,10 +469,14 @@ function loop(now){
 
 // ---------- menu ----------
 const menu=$('menu');
-function openMenu(){menu.classList.add('open');$('touchMenus').checked=prefs.touchMenus;$('uiWorld').value=prefs.uiWorld;$('uiBattle').value=prefs.uiBattle;$('opacity').value=prefs.opacity;$('volume').value=prefs.volume??100;volLabel();$('fps').value=Math.max(0,FPS_STEPS.indexOf(prefs.fps));fpsLabel();$('haptic').checked=prefs.haptic;$('hideTouch').checked=prefs.hideTouch;touchMap.clear();refreshTouch()}
+function openMenu(){menu.classList.add('open');$('touchMenus').checked=prefs.touchMenus;$('uiWorld').value=prefs.uiWorld;$('uiBattle').value=prefs.uiBattle;$('opacity').value=prefs.opacity;$('volume').value=prefs.volume??100;volLabel();$('fps').value=Math.max(0,FPS_STEPS.indexOf(prefs.fps));fpsLabel();$('haptic').checked=prefs.haptic;$('hideTouch').checked=prefs.hideTouch;syncGfx();touchMap.clear();refreshTouch()}
 function closeMenu(){menu.classList.remove('open');last=performance.now()}
 $('menuBtn').addEventListener('click',openMenu);$('menuBtn').addEventListener('pointerdown',e=>e.stopPropagation());
 $('resume').addEventListener('click',closeMenu);
+for(const t of document.querySelectorAll('#menu .tab'))t.addEventListener('click',()=>{for(const u of document.querySelectorAll('#menu .tab'))u.classList.toggle('on',u===t);for(const p of document.querySelectorAll('#menu .pane'))p.classList.toggle('on',p.id===t.dataset.tab)});
+function syncGfx(){for(const c of document.querySelectorAll('#menu [data-gfx]'))c.checked=prefs.gfx[c.dataset.gfx]!==false}
+for(const c of document.querySelectorAll('#menu [data-gfx]'))c.addEventListener('change',()=>{prefs.gfx[c.dataset.gfx]=c.checked;savePrefs();applyGfx()});
+for(const b of document.querySelectorAll('#menu [data-preset]'))b.addEventListener('click',()=>{const keep={arrow:prefs.gfx.arrow,banner:prefs.gfx.banner};prefs.gfx=Object.assign(Object.fromEntries(GFX_KEYS.map(k=>[k,true])),GFX_PRESETS[b.dataset.preset],keep);savePrefs();applyGfx();syncGfx()});
 menu.addEventListener('click',e=>{if(e.target===menu)closeMenu()});
 $('opacity').addEventListener('input',e=>{prefs.opacity=+e.target.value;savePrefs();layout()});
 function volLabel(){$('volumeVal').textContent=(prefs.volume??100)+'%'}

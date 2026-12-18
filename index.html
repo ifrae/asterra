@@ -167,6 +167,19 @@ button.ui{font:inherit;font-size:15px;min-height:44px;padding:0 16px;border-radi
 button.ui.main{background:var(--accent);color:#fff;border-color:transparent;font-weight:700}
 button.ui:focus-visible{outline:2px solid var(--moss);outline-offset:2px}
 textarea{width:100%;min-height:84px;font:12px/1.4 ui-monospace,Menlo,monospace;background:#0b1220;color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:8px;resize:vertical}
+.tabs{display:flex;gap:4px;margin:8px 0 10px;border-bottom:1px solid var(--line)}
+.tab{font:inherit;font-size:14px;font-weight:600;padding:8px 12px;border:1px solid transparent;border-bottom:none;border-radius:10px 10px 0 0;background:none;color:#93a1b5;cursor:pointer;margin-bottom:-1px}
+.tab.on{background:rgba(255,255,255,.06);border-color:var(--line);color:var(--ink)}
+.pane{display:none}.pane.on{display:block}
+.pane h3{margin:12px 0 2px;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:#93a1b5}
+.small.d{display:block;margin-top:1px}
+#menu label.opt{flex-direction:row;align-items:center;justify-content:space-between;text-align:left;min-height:44px;padding:6px 4px;margin:0;background:none;border:none;border-bottom:1px solid rgba(0,0,0,.1);border-radius:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;transform:none}
+#menu label.opt>span:first-child{flex:1}
+#menu input[type=checkbox]{width:20px;height:20px;flex:none;accent-color:var(--accent)}
+#menu .card{height:min(600px,100%)}
+#menu [hidden]{display:none!important}
+#menu .card p,#menu .small,#menu .pane h3,#menu .tab{color:var(--ink);opacity:.72}
+#menu .tab.on{opacity:1}#menu .pane h3{opacity:.6}
 label.opt{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px}
 input[type=range]{width:150px;accent-color:var(--accent)}
 .rng{display:flex;align-items:center;gap:8px}.rng b{min-width:3.2em;text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
@@ -268,32 +281,62 @@ body.portrait .bmeta{flex-wrap:wrap;row-gap:2px}
 
 <div class="sheet" id="menu" role="dialog" aria-modal="true" aria-labelledby="menuTitle">
  <div class="card">
-  <h2 id="menuTitle">Asterra</h2>
-  <p>The game saves by itself after captures, wins, travel and rest. Back up your save now and then, especially before clearing your browser data.</p>
-  <div class="row"><button class="ui main" id="resume">Back to the game</button></div>
-  <label class="opt">Volume <span class="rng"><input type="range" id="volume" min="0" max="100" step="5" value="100"><b id="volumeVal">100%</b></span></label>
-  <label class="opt">Touch-first menus: tap, drag to scroll, labelled action buttons (off = classic buttons and key hints) <input type="checkbox" id="touchMenus" checked></label>
-  <label class="opt">World UI size <span class="rng"><input type="range" id="uiWorld" min="70" max="130" step="5" value="100"><b id="uiWorldVal">100%</b></span></label>
-  <label class="opt">Battle UI size <span class="rng"><input type="range" id="uiBattle" min="70" max="130" step="5" value="100"><b id="uiBattleVal">100%</b></span></label>
-  <label class="opt">Button opacity <span class="rng"><input type="range" id="opacity" min="0" max="100" step="5" value="70"><b id="opacityVal">70%</b></span></label>
-  <label class="opt">Frame rate limit <span class="small" id="fpsNow"></span><span class="rng"><input type="range" id="fps" min="0" max="7" step="1" value="7"><b id="fpsVal">Max</b></span></label>
-  <label class="opt">Vibrate on press (Android) <input type="checkbox" id="haptic" checked></label>
-  <label class="opt">Hide touch buttons (keyboard or controller) <input type="checkbox" id="hideTouch"></label>
-  <h2 style="font-size:17px;margin-top:14px">Cloud save</h2>
-  <p class="small" id="cloudStatus">Checking for your Claude account...</p>
-  <div id="pinBox" hidden>
+  <h2 id="menuTitle">Settings</h2>
+  <div class="tabs" role="tablist">
+   <button class="tab on" data-tab="tGame" role="tab">Game</button><button class="tab" data-tab="tGfx" role="tab">Graphics</button><button class="tab" data-tab="tCtl" role="tab">Controls</button><button class="tab" data-tab="tSave" role="tab">Save</button>
+  </div>
+  <div class="pane on" id="tGame">
+   <label class="opt">Volume <span class="rng"><input type="range" id="volume" min="0" max="100" step="5" value="100"><b id="volumeVal">100%</b></span></label>
+   <label class="opt"><span>Guiding arrow<span class="small d">A small arrow at the screen edge that points to your next objective</span></span><input type="checkbox" data-gfx="arrow"></label>
+   <label class="opt"><span>Area name banner<span class="small d">The name card when you enter a new area</span></span><input type="checkbox" data-gfx="banner"></label>
+   <label class="opt">Vibrate on press (Android) <input type="checkbox" id="haptic" checked></label>
+   <p class="small">Text speed, encounter rate, zoom and colour theme are under Settings in the in-game menu.</p>
+  </div>
+  <div class="pane" id="tGfx">
+   <div class="row"><button class="ui" data-preset="all">Everything on</button><button class="ui" data-preset="clean">Clean look</button><button class="ui" data-preset="fast">Fastest</button></div>
+   <h3>Weather</h3>
+   <label class="opt"><span>Weather<span class="small d">Rain, snow, petals, ash and embers</span></span><input type="checkbox" data-gfx="weather"></label>
+   <label class="opt"><span>Lightning flashes<span class="small d">The bright flash during storms</span></span><input type="checkbox" data-gfx="lightning"></label>
+   <h3>Ambience</h3>
+   <label class="opt"><span>Ambient particles<span class="small d">Fireflies, dust motes, spores, sparkles</span></span><input type="checkbox" data-gfx="ambient"></label>
+   <label class="opt"><span>Atmosphere<span class="small d">Mist, sun rays, aurora and heat haze</span></span><input type="checkbox" data-gfx="atmos"></label>
+   <h3>Lighting</h3>
+   <label class="opt"><span>Day and night lighting<span class="small d">Morning, dusk and night colours</span></span><input type="checkbox" data-gfx="daylight"></label>
+   <label class="opt"><span>Bloom and glow<span class="small d">Lamps, fires and bright spots softly glow</span></span><input type="checkbox" data-gfx="bloom"></label>
+   <label class="opt"><span>Habitat colour<span class="small d">Each area's own colour grade</span></span><input type="checkbox" data-gfx="tint"></label>
+   <label class="opt"><span>Vignette<span class="small d">Darker screen corners</span></span><input type="checkbox" data-gfx="vignette"></label>
+   <label class="opt"><span>Depth blur<span class="small d">Soft focus at the top and bottom of the map</span></span><input type="checkbox" data-gfx="dof"></label>
+   <h3>Performance</h3>
+   <label class="opt">Frame rate limit <span class="small" id="fpsNow"></span><span class="rng"><input type="range" id="fps" min="0" max="7" step="1" value="7"><b id="fpsVal">Max</b></span></label>
+   <p class="small">The in-game Effects setting (Off, Lite, Soft, Strong) sets the overall strength. These switches pick what is drawn.</p>
+  </div>
+  <div class="pane" id="tCtl">
+   <label class="opt">Touch-first menus: tap, drag to scroll, labelled action buttons (off = classic buttons and key hints) <input type="checkbox" id="touchMenus" checked></label>
+   <label class="opt">Hide touch buttons (keyboard or controller) <input type="checkbox" id="hideTouch"></label>
+   <label class="opt">World UI size <span class="rng"><input type="range" id="uiWorld" min="70" max="130" step="5" value="100"><b id="uiWorldVal">100%</b></span></label>
+   <label class="opt">Battle UI size <span class="rng"><input type="range" id="uiBattle" min="70" max="130" step="5" value="100"><b id="uiBattleVal">100%</b></span></label>
+   <label class="opt">Button opacity <span class="rng"><input type="range" id="opacity" min="0" max="100" step="5" value="70"><b id="opacityVal">70%</b></span></label>
+   <div class="row"><button class="ui" id="fullscreen">Full screen</button></div>
+   <p class="small">Keyboard: arrows or WASD move, X or K is A, Z or J is B, Enter is Start, Shift is Select, Q and E are L and R, M opens this page. Game controllers work too.<br>
+   To install on iPhone: open this page in Safari, tap Share, then Add to Home Screen. On Android, use the browser menu's Install app.</p>
+  </div>
+  <div class="pane" id="tSave">
+   <p>The game saves by itself after captures, wins, travel and rest. Back up your save now and then, especially before clearing your browser data.</p>
+   <h3>Cloud save</h3>
+   <p class="small" id="cloudStatus">Checking for your Claude account...</p>
+   <div id="pinBox" hidden>
    <div class="row" id="pinIn"><input id="pinName" placeholder="Name" maxlength="20" autocomplete="username" style="flex:1;min-width:0;font:inherit;padding:8px;border-radius:8px;border:2px solid #a4744d"><input id="pinCode" type="password" inputmode="numeric" placeholder="PIN" maxlength="12" autocomplete="current-password" style="width:90px;font:inherit;padding:8px;border-radius:8px;border:2px solid #a4744d"><button class="ui" id="pinLogin">Log in</button></div>
    <div class="row" id="pinOut" hidden><button class="ui" id="pinLogout">Log out</button></div>
+   </div>
+   <h3>Save backup</h3>
+   <div class="row"><button class="ui" id="copySave">Copy save code</button><button class="ui" id="dlSave">Download .sav</button></div>
+   <h3>Restore a save</h3>
+   <p class="small">Choose a .sav or .dsv file from the DS version (Delta or DeSmuME), or paste a save code. This replaces the current save and restarts.</p>
+   <div class="row"><button class="ui" id="pickSave">Choose save file</button><input type="file" id="saveFile" hidden></div>
+   <textarea id="saveCode" placeholder="Paste a save code here"></textarea>
+   <div class="row"><button class="ui" id="useCode">Restore from code</button></div>
   </div>
-  <h2 style="font-size:17px;margin-top:14px">Save backup</h2>
-  <div class="row"><button class="ui" id="copySave">Copy save code</button><button class="ui" id="dlSave">Download .sav</button></div>
-  <h2 style="font-size:17px;margin-top:6px">Restore a save</h2>
-  <p class="small">Choose a .sav or .dsv file from the DS version (Delta or DeSmuME), or paste a save code. This replaces the current save and restarts.</p>
-  <div class="row"><button class="ui" id="pickSave">Choose save file</button><input type="file" id="saveFile" hidden></div>
-  <textarea id="saveCode" placeholder="Paste a save code here"></textarea>
-  <div class="row"><button class="ui" id="useCode">Restore from code</button><button class="ui" id="fullscreen">Full screen</button></div>
-  <p class="small">Keyboard: arrows or WASD move, X or K is A, Z or J is B, Enter is Start, Shift is Select, Q and E are L and R. Game controllers work too.<br>
-  To install on iPhone: open this page in Safari, tap Share, then Add to Home Screen. On Android, use the browser menu's Install app.</p>
+  <div class="row"><button class="ui main" id="resume">Back to the game</button></div>
  </div>
 </div>
 <div id="toast"></div>

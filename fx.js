@@ -12,7 +12,7 @@ precision highp float;
 #else
 precision mediump float;
 #endif
-uniform sampler2D T;uniform vec2 R;uniform float t,amt,wx,soft,night,dusk,dawn,flash,wind,bloomK;
+uniform sampler2D T;uniform vec2 R;uniform float t,amt,wx,soft,night,dusk,dawn,flash,wind,bloomK,vig;
 uniform vec4 W1;// rain, snow, petals, embers
 uniform vec4 W2;// fireflies, dust motes, mist, sun rays
 uniform vec4 W3;// aurora, star glitter, heat shimmer, darkness (caves)
@@ -94,7 +94,7 @@ void main(){
  if(W3.y>0.){vec2 p=q*42.;vec2 id=floor(p);float tw=pow(.5+.5*sin(t*3.+h(id)*40.),8.);float s=step(.93,h(id+3.))*smoothstep(.22,0.,length(fract(p)-.5))*tw;
   c+=vec3(.85,.9,1.)*s*W3.y*A;}
  // Vignette.
- vec2 d=v-.5;c*=1.-dot(d,d)*(.55+.35*night+W3.w*.6)*amt;
+ vec2 d=v-.5;c*=1.-dot(d,d)*(.55+.35*night+W3.w*.6)*amt*vig;
  gl_FragColor=vec4(clamp(c,0.,1.),1.);
 }`;
 // Habitat weather: [rain,snow,petals,embers],[fireflies,motes,mist,rays],[aurora,glitter,shimmer,dark],tint,wind
@@ -124,7 +124,7 @@ function init(parent){
  gl.useProgram(prog);
  const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
  const loc=gl.getAttribLocation(prog,'p');gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,2,gl.FLOAT,false,0,0);
- for(const k of ['T','R','t','amt','wx','soft','night','dusk','dawn','flash','wind','bloomK','W1','W2','W3','tint'])U[k]=gl.getUniformLocation(prog,k);
+ for(const k of ['T','R','t','amt','wx','soft','night','dusk','dawn','flash','wind','bloomK','vig','W1','W2','W3','tint'])U[k]=gl.getUniformLocation(prog,k);
  tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tex);
  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
@@ -161,17 +161,22 @@ function frame(src,scene){
  if(scene.zone===9)s.night=Math.max(s.night,.85);
  const amt=lite?.55:scene.level>=2?1.15:.8;
  let w1=zc[0],w2=zc[1],w3=zc[2];
+ const g=window.asterraGfx||{},no=k=>g[k]===false;
  if(lite){w1=[0,0,0,0];w2=[0,0,0,0];w3=[0,0,0,zc[2][3]]}
  if(room){w1=[0,0,0,0];w2=[0,.5,0,0];w3=[0,0,0,0]}
+ if(no('weather'))w1=[0,0,0,0];
+ if(no('ambient')){w2=[0,0,w2[2],w2[3]];w3=[w3[0],0,w3[2],w3[3]]}
+ if(no('atmos')){w2=[w2[0],w2[1],0,0];w3=[0,w3[1],0,w3[3]]}
+ if(no('daylight')){s.night=s.dawn=s.dusk=0}
  // Rain comes and goes.
  if(w1[0]>0&&!lite){const k=.45+.55*Math.max(0,Math.sin(now*.021)*.5+.5);w1=[w1[0]*k,w1[1],w1[2],w1[3]];
   if(now>nextBolt){if(nextBolt&&Math.random()<.5)flashT=now;nextBolt=now+8+Math.random()*16}}
- const fl=Math.max(0,1-(now-flashT)*4)*(now-flashT<.6?(Math.sin((now-flashT)*40)>0?1:.4):0);
+ const fl=no('lightning')?0:Math.max(0,1-(now-flashT)*4)*(now-flashT<.6?(Math.sin((now-flashT)*40)>0?1:.4):0);
  gl.viewport(0,0,cv.width,cv.height);
  gl.uniform1i(U.T,0);gl.uniform2f(U.R,cv.width,cv.height);gl.uniform1f(U.t,now);gl.uniform1f(U.amt,amt);gl.uniform1f(U.soft,scene.kind==='battle'?1:0);   // battles keep Terra close to their true colours at night
  gl.uniform1f(U.wx,scene.level>=2?.6:.3);   // weather stays in the background: 30% by default, 60% on High
  gl.uniform1f(U.night,s.night);gl.uniform1f(U.dusk,s.dusk);gl.uniform1f(U.dawn,s.dawn);gl.uniform1f(U.flash,fl);gl.uniform1f(U.wind,zc[4]);
- gl.uniform1f(U.bloomK,lite?0:room?.6:1);gl.uniform4fv(U.W1,w1);gl.uniform4fv(U.W2,w2);gl.uniform4fv(U.W3,room?[0,0,0,0]:w3);gl.uniform3fv(U.tint,room?[1.04,.98,.92]:zc[3]);
+ gl.uniform1f(U.bloomK,no('bloom')?0:lite?0:room?.6:1);gl.uniform1f(U.vig,no('vignette')?0:1);gl.uniform4fv(U.W1,w1);gl.uniform4fv(U.W2,w2);gl.uniform4fv(U.W3,room?[0,0,0,0]:w3);gl.uniform3fv(U.tint,no('tint')?[1,1,1]:room?[1.04,.98,.92]:zc[3]);
  gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
 }
 return {init,place,changed,frame,get ok(){return !!gl},debug(hr){hourOverride=hr},rested,hour:gameHour,setHour};
