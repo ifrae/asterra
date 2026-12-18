@@ -140,10 +140,10 @@ const tbar=id=>{const t=ex.types?ex.types(id):0,a=t>>4,c=t&15;return `<u class="
 const chip=t=>`<span class="tchip" style="background:${TCOL[t]}">${TYPES[t]}</span>`;
 const hpCol=f=>f>.5?'#5fd08a':f>.2?'#f0cc5c':'#ec5f78';
 function readBattle(){
- const v=new Int32Array(mem.buffer,ex.battle(),75);if(!v[0])return null;
+ const v=new Int32Array(mem.buffer,ex.battle(),87);if(!v[0])return null;
  const b={menu:v[1],cursor:v[2],count:v[3],canBack:v[4],kind:v[5],foe:v[6],flv:v[7],fhp:v[8],fmax:v[9],known:v[10],t1:v[11],t2:v[12],shiny:v[13],lead:v[14],lv:v[15],hp:v[16],hpMax:v[17],charge:v[18],xp:v[19],phase:v[20],foeCount:v[21],foeIndex:v[22],
   foeName:cstr(v[24]),leadName:cstr(v[25]),title:cstr(v[26]),log:cstr(v[27]),yGender:v[70],fGender:v[71],boost:v[72],myStatus:v[73],foeStatus:v[74],opts:[]};
- for(let i=0;i<b.count;i++)b.opts.push({id:v[28+i],type:v[34+i],mul:v[40+i],cost:v[46+i],off:v[52+i],label:cstr(v[58+i]),sub:cstr(v[64+i])});
+ for(let i=0;i<b.count;i++)b.opts.push({id:v[28+i],type:v[34+i],mul:v[40+i],cost:v[46+i],off:v[52+i],label:cstr(v[58+i]),sub:cstr(v[64+i]),use:v[75+i],useMax:v[81+i]});
  return b;
 }
 let battleKey='',battleMenuKey='';
@@ -197,7 +197,7 @@ function updateBattle(){
    let cls='opt'+(o.off?' off':''),extra='',sub=esc(o.sub);
    if(b.menu===1){cls+=' mv';extra=`<span class="stripe" style="background:${TCOL[o.type]||'#888'}"></span>`;
     if(o.mul){cls+=' hasmul';extra+=o.mul<0?'<span class="mul mu">?</span>':`<span class="mul m${o.mul}">${MULS[o.mul]}</span>`}
-    if(o.cost)sub+=`<span class="cost">${'<i></i>'.repeat(o.cost)}</span>`;if(o.id){cls+=' canboost';extra+='<span class="boost">⇡</span>'}}
+    if(o.cost)sub+=`<span class="cost">${'<i></i>'.repeat(o.cost)}</span>`;if(o.useMax)extra+=`<span class="uses${o.use?o.use*4<=o.useMax?' low':'':' out'}">${o.use}/${o.useMax}</span>`;if(o.id){cls+=' canboost';extra+='<span class="boost">⇡</span>'}}
    if(b.menu===4&&o.id){cls+=' mon';extra=`<img src="icons/${String(o.id).padStart(3,'0')}.webp" alt="" onerror="this.onerror=null;this.src='art/${String(o.id).padStart(3,'0')}.webp'">`;
     if(o.mul>0)sub+=` <i style="display:inline-block;width:28px;height:4px;border-radius:2px;background:rgba(255,255,255,.18);vertical-align:middle;overflow:hidden"><b style="display:block;height:100%;width:${Math.round(100*o.cost/o.mul)}%;background:${hpCol(o.cost/o.mul)}"></b></i>`}
    const tl=b.menu===4&&o.id?tbar(o.id):'';
