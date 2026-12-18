@@ -17,7 +17,7 @@ const GFX_PRESETS={all:{},clean:{lightning:false,ambient:false,atmos:false,vigne
 prefs.gfx=Object.assign(Object.fromEntries(GFX_KEYS.map(k=>[k,true])),prefs.gfx||{});
 window.asterraGfx=prefs.gfx;
 function gfxBits(){const g=prefs.gfx;return (g.weather?0:1)|(g.ambient?0:4)|(g.daylight?0:16)|(g.dof?0:256)|(g.arrow?0:512)|(g.banner?0:1024)}
-function applyGfx(){window.asterraGfx=prefs.gfx;if(typeof ex!=='undefined'&&ex&&ex.setGfx)ex.setGfx(gfxBits());if(window.AsterraFX)AsterraFX.changed()}
+function applyGfx(){window.asterraGfx=prefs.gfx;if(typeof ex!=='undefined'&&ex&&ex.setGfx)ex.setGfx(gfxBits());if(typeof ex!=='undefined'&&ex&&ex.setArrowColor)ex.setArrowColor(parseInt((prefs.arrowColor||'#ffd65c').slice(1),16));if(window.AsterraFX)AsterraFX.changed()}
 
 function toast(t){const e=$('toast');e.textContent=t;e.classList.add('show');clearTimeout(toast.h);toast.h=setTimeout(()=>e.classList.remove('show'),2200)}
 const b64=u8=>{let s='';for(let i=0;i<u8.length;i++)s+=String.fromCharCode(u8[i]);return btoa(s)};
@@ -117,7 +117,7 @@ function placeHud(h){
 function updateHud(){
  const h=readHud();if(!h)return;lastHud=h;
  if(ex.setTouchUI)ex.setTouchUI(prefs.touchMenus?1:0);
- if(ex.setGfx)ex.setGfx(gfxBits());
+ if(ex.setGfx)ex.setGfx(gfxBits());if(ex.setArrowColor)ex.setArrowColor(parseInt((prefs.arrowColor||'#ffd65c').slice(1),16));
  {const on=touchMenuOn();if(on!==document.body.classList.contains('touchmenu')){document.body.classList.toggle('touchmenu',on);requestAnimationFrame(placeBattleBack)}}
  if(ex.clockText){h.clock=cstr(ex.clockText());h.ph=ex.clockPhase()}
  const key=JSON.stringify(h);if(key===hudKey)return;hudKey=key;
@@ -474,7 +474,11 @@ function closeMenu(){menu.classList.remove('open');last=performance.now()}
 $('menuBtn').addEventListener('click',openMenu);$('menuBtn').addEventListener('pointerdown',e=>e.stopPropagation());
 $('resume').addEventListener('click',closeMenu);
 for(const t of document.querySelectorAll('#menu .tab'))t.addEventListener('click',()=>{for(const u of document.querySelectorAll('#menu .tab'))u.classList.toggle('on',u===t);for(const p of document.querySelectorAll('#menu .pane'))p.classList.toggle('on',p.id===t.dataset.tab)});
-function syncGfx(){for(const c of document.querySelectorAll('#menu [data-gfx]'))c.checked=prefs.gfx[c.dataset.gfx]!==false}
+function syncGfx(){for(const c of document.querySelectorAll('#menu [data-gfx]'))c.checked=prefs.gfx[c.dataset.gfx]!==false;syncArrow()}
+function syncArrow(){const c=prefs.arrowColor||'#ffd65c';for(const b of document.querySelectorAll('#arrowSw button'))b.classList.toggle('on',b.dataset.c===c);const p=$('arrowPick');if(p)p.value=c}
+function setArrow(c){prefs.arrowColor=c;savePrefs();applyGfx();syncArrow()}
+for(const b of document.querySelectorAll('#arrowSw button'))b.addEventListener('click',e=>{e.preventDefault();setArrow(b.dataset.c)});
+if($('arrowPick'))$('arrowPick').addEventListener('input',e=>setArrow(e.target.value));
 for(const c of document.querySelectorAll('#menu [data-gfx]'))c.addEventListener('change',()=>{prefs.gfx[c.dataset.gfx]=c.checked;savePrefs();applyGfx()});
 for(const b of document.querySelectorAll('#menu [data-preset]'))b.addEventListener('click',()=>{const keep={arrow:prefs.gfx.arrow,banner:prefs.gfx.banner};prefs.gfx=Object.assign(Object.fromEntries(GFX_KEYS.map(k=>[k,true])),GFX_PRESETS[b.dataset.preset],keep);savePrefs();applyGfx();syncGfx()});
 menu.addEventListener('click',e=>{if(e.target===menu)closeMenu()});

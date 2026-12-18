@@ -141,6 +141,7 @@ body.battle #battle{display:block}
 .opt .on1{font-weight:700;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .opt .sub{font-size:.78em;color:var(--sub);line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .opt .stripe{position:absolute;left:0;top:0;bottom:0;width:5px}
+.swatches{display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end}.swatches button{width:22px;height:22px;border:2px solid rgba(0,0,0,.45);padding:0;cursor:pointer}.swatches button.on{outline:2px solid currentColor;outline-offset:2px}.swatches input[type=color]{width:28px;height:24px;padding:0;border:none;background:none;cursor:pointer}
 .opt .uses{position:absolute;right:7px;top:3px;font-size:.62em;font-weight:700;opacity:.8;letter-spacing:.02em}.opt .uses.low{color:#f0a24f;opacity:1}.opt .uses.out{color:#e8607a;opacity:1}
 .opt .mul{position:absolute;right:6px;top:50%;transform:translateY(-50%);font-weight:800;font-size:.95em;padding:1px 6px;border-radius:7px}
 .opt.hasmul{padding-right:48px}
@@ -288,7 +289,8 @@ body.portrait .bmeta{flex-wrap:wrap;row-gap:2px}
   </div>
   <div class="pane on" id="tGame">
    <label class="opt">Volume <span class="rng"><input type="range" id="volume" min="0" max="100" step="5" value="100"><b id="volumeVal">100%</b></span></label>
-   <label class="opt"><span>Guiding arrow<span class="small d">A small arrow at the screen edge that points to your next objective</span></span><input type="checkbox" data-gfx="arrow"></label>
+   <label class="opt"><span>Guiding arrow<span class="small d">A small arrow around your character that points to your next objective</span></span><input type="checkbox" data-gfx="arrow"></label>
+   <label class="opt"><span>Arrow colour</span><span class="swatches" id="arrowSw"><button data-c="#ffd65c" style="background:#ffd65c" aria-label="Gold"></button><button data-c="#ffffff" style="background:#ffffff" aria-label="White"></button><button data-c="#5ce1ff" style="background:#5ce1ff" aria-label="Cyan"></button><button data-c="#8cff6a" style="background:#8cff6a" aria-label="Lime"></button><button data-c="#ff7ab8" style="background:#ff7ab8" aria-label="Pink"></button><button data-c="#ff5a4e" style="background:#ff5a4e" aria-label="Red"></button><button data-c="#b48cff" style="background:#b48cff" aria-label="Purple"></button><input type="color" id="arrowPick" value="#ffd65c" aria-label="Custom colour"></span></label>
    <label class="opt"><span>Area name banner<span class="small d">The name card when you enter a new area</span></span><input type="checkbox" data-gfx="banner"></label>
    <label class="opt">Vibrate on press (Android) <input type="checkbox" id="haptic" checked></label>
    <p class="small">Text speed, encounter rate, zoom and colour theme are under Settings in the in-game menu.</p>
