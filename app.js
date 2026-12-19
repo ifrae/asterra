@@ -702,17 +702,17 @@ function updateTitle(h){
  B.querySelectorAll('button').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();unlockAudio();haptic();ex.titlePick(b.dataset.p!=null?+b.dataset.p:+b.dataset.i);titleKey2='';hudKey=''}));
 }
 // Hand-drawn dialogue portraits: portraits/<first name>.webp, shown when that character speaks.
-const PORTRAITS=new Set(['una','lio','hollis','pell','noor','kes','marrow','corran','cellwright','fenwick','tam','perrin','moss','iven','neri','vale','fen','sela','bram','orrin','juniper','taro','marisol','quill','brisk','wick','halvard','ignatia','sable']);
+const PORTRAITS=['una','lio','hollis','pell','noor','kes','marrow','corran','cellwright','fenwick','tam','perrin','moss','iven','neri','vale','fen','sela','bram','orrin','juniper','taro','marisol','quill','brisk','wick','halvard','ignatia','sable'],PCOLS=6,PROWS=5;
 const PALIAS={hale:'marrow',vey:'corran',grey:'cellwright'};
 let porKey='';
 function updatePortrait(h){
  const el=$('portrait');let key='';
  if(h.mode===4&&ex.dlgInfo&&gameRect){const v=new Int32Array(mem.buffer,ex.dlgInfo(),6);
   let who=(cstr(v[5]).match(/^[A-Za-z]+/)||[''])[0].toLowerCase();who=PALIAS[who]||who;
-  if(v[4]&&PORTRAITS.has(who)){const c=canvas.getBoundingClientRect(),k=c.width/416;
+  if(v[4]&&PORTRAITS.includes(who)){const c=canvas.getBoundingClientRect(),k=c.width/416;
    const x=v[0],y=v[1],w=v[2];key=who+':'+[x,y,w,Math.round(c.left),Math.round(c.top),Math.round(c.width)].join(',');
-   if(key!==porKey){const img=el.querySelector('img');if(!img.src.endsWith('portraits/'+who+'.webp'))img.src='portraits/'+who+'.webp';
-    Object.assign(el.style,{left:(c.left+(x+w-56)*k)+'px',top:(c.top+(y-14)*k)+'px',width:(52*k)+'px',height:(82*k)+'px'});}}}
+   if(key!==porKey){const cw=52*k,ch=82*k,S=cw*2.05,j=PORTRAITS.indexOf(who),col=j%PCOLS,row=Math.floor(j/PCOLS);
+    Object.assign(el.style,{left:(c.left+(x+w-56)*k)+'px',top:(c.top+(y-14)*k)+'px',width:cw+'px',height:ch+'px',backgroundImage:'url(portraits.webp),linear-gradient(var(--czPorA,#f4dcae),var(--czPorB,#e9bf86))',backgroundSize:`${PCOLS*S}px ${PROWS*S}px,100% 100%`,backgroundPosition:`${-(col*S+(S-cw)/2)}px ${-(row*S)-0.04*ch}px,0 0`,backgroundRepeat:'no-repeat'});}}}
  if(key!==porKey){porKey=key;el.classList.toggle('on',!!key)}
 }
 }
