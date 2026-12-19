@@ -68,7 +68,7 @@ function layout(){
  // Separate size sliders for the open-world widgets and the battle panels.
  for(const [id,pct] of [['hud',prefs.uiWorld],['battle',prefs.uiBattle]]){const q=$(id).style,k2=pct/100,f=Math.max(Math.ceil(9*dpr/10),Math.round(fpx*k2));
   q.setProperty('--hs',Math.max(hs*k2,portrait?0:f*10/dpr/15));q.setProperty('--fs',f*10/dpr+'px');q.setProperty('--fs2',Math.max(f+1,Math.round(20*dpr/10*k2))*10/dpr+'px');}
- $('uiWorldVal').textContent=prefs.uiWorld+'%';$('uiBattleVal').textContent=prefs.uiBattle+'%';
+ $('uiWorldVal').textContent=prefs.uiWorld+'%';document.documentElement.style.setProperty('--uiK',prefs.uiWorld/100);$('uiBattleVal').textContent=prefs.uiBattle+'%';
  r.setProperty('--alpha',prefs.opacity/100);$('opacityVal').textContent=prefs.opacity+'%';
  document.body.classList.toggle('keyboard',prefs.hideTouch);
  paint();
@@ -350,7 +350,7 @@ function gestureEnd(g,x,y,t){
  const c=$('screen').getBoundingClientRect();if(!ex||x<c.left||x>c.right||y<c.top||y>c.bottom)return;
  if(ex.tap(Math.floor((x-c.left)/c.width*416),Math.floor((y-c.top)/c.height*192)))haptic();
 }
-addEventListener('pointerdown',e=>{if(e.button>0||!document.body.classList.contains('touchmenu')||e.target.closest('#menu,#menuBtn,#backBtn,#bBack,#bMenu,#party,#bDbl .pick,#dock,#topStrip,#edgeTab,#ring,#titleUI'))return;
+addEventListener('pointerdown',e=>{if(e.button>0||!document.body.classList.contains('touchmenu')||e.target.closest('#menu,#menuBtn,#backBtn,#bBack,#bMenu,#party,#bDbl .pick,#dock,#topStrip,#edgeTab,#ring,#titleUI,#kitUI'))return;
  unlockAudio();gest.set(e.pointerId,{x:e.clientX,y:e.clientY,n:0,axis:'',hist:[[e.timeStamp,e.clientY]],slot:lastHud&&lastHud.mode===21?partySlotAt(e.clientX,e.clientY):-1,over:-1,drag:false})},{passive:true});
 addEventListener('pointermove',e=>{const g=gest.get(e.pointerId);if(g)gestureMove(g,e.clientX,e.clientY,e.timeStamp)},{passive:true});
 const pad=$('pad');
@@ -539,7 +539,7 @@ addEventListener('wheel',e=>{if(!running||!lastHud||!MENU_MODES.has(lastHud.mode
 let wheelAcc=0;
 // Number keys pick battle options (1 = first button).
 addEventListener('keydown',e=>{if(!running||!ex||!lastHud||lastHud.mode!==8||!/^Digit[1-6]$/.test(e.code)||$('menu').classList.contains('open'))return;const el=document.querySelector('#bMenu .opt[data-i="'+(+e.code.slice(5)-1)+'"]');if(el){e.preventDefault();unlockAudio();ex.battleTap(+el.dataset.i)}});
-addEventListener('mousedown',e=>{if(!running||!ex||!lastHud||e.target.closest('#menu,#menuBtn,#bMenu,#bBack,#party,button,input,label,#dock,#topStrip,#edgeTab,#ring,#titleUI'))return;
+addEventListener('mousedown',e=>{if(!running||!ex||!lastHud||e.target.closest('#menu,#menuBtn,#bMenu,#bBack,#party,button,input,label,#dock,#topStrip,#edgeTab,#ring,#titleUI,#kitUI'))return;
  const m=lastHud.mode;
  if(e.button===2){unlockAudio();latched|=FIELDISH.has(m)&&lastHud.view?BIT.START:BIT.B;return}
  if(e.button===0&&FIELDISH.has(m)&&!document.body.classList.contains('touchmenu')&&screenXY(e)){unlockAudio();latched|=BIT.A}
@@ -655,8 +655,8 @@ settings:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3
   const cs=getComputedStyle(document.documentElement),px=v=>parseFloat(cs.getPropertyValue(v))||0;
   const W=innerWidth,H=innerHeight,st=px('--st'),sb=px('--sb'),sr=px('--sr');
   const cy=document.body.classList.contains('portrait')?parseFloat(cs.getPropertyValue('--tabY'))||H/2:(st+H-sb)/2;
-  const room=Math.min(cy-st-8,H-sb-cy-8)-31,R=Math.max(96,Math.min(170,room/Math.sin(72*Math.PI/180)));
-  const n=RING.length;Object.assign(arc.style,{width:(R*2+92)+'px',height:(R*2+92)+'px',top:cy+'px',right:sr+'px'});
+  const K=Math.max(.1,(prefs.uiWorld||100)/100),room=Math.min(cy-st-8,H-sb-cy-8)-31*K,R=Math.max(96*Math.min(1,K),Math.min(170*K,room/Math.sin(72*Math.PI/180)));
+  const n=RING.length;Object.assign(arc.style,{width:(R*2+92*K)+'px',height:(R*2+92*K)+'px',top:cy+'px',right:sr+'px'});
   [...ring.querySelectorAll('.rit')].forEach((d,j)=>{const a=(-72+j*144/(n-1))*Math.PI/180;d.style.left=(W-sr-Math.cos(a)*R)+'px';d.style.top=(cy+Math.sin(a)*R)+'px';d.style.transitionDelay=(j*22)+'ms'});
   document.body.classList.add('ringOpen');ring.setAttribute('aria-hidden','false');
   requestAnimationFrame(()=>{arc.classList.add('on');ring.querySelectorAll('.rit').forEach(d=>d.classList.add('on'))});haptic()};
@@ -683,14 +683,16 @@ settings:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3
  $('topStrip').addEventListener('click',e=>{e.stopPropagation();$('topStrip').classList.toggle('full')});
 })();
 // UI themes
-function syncTheme(){const t=prefs.uiTheme||'meadow';document.documentElement.dataset.theme=t;document.querySelectorAll('#themeSw button').forEach(b=>b.classList.toggle('on',b.dataset.t===t))}
+const COZY={meadow:1,dusk:2,seaglass:3,ember:4,classic:0};
+function syncTheme(){const t=prefs.uiTheme||'meadow';document.documentElement.dataset.theme=t==='classic'?'meadow':t;if(typeof ex!=='undefined'&&ex&&ex.setCozy)ex.setCozy(COZY[t]??1);document.querySelectorAll('#themeSw button').forEach(b=>b.classList.toggle('on',b.dataset.t===t))}
 document.querySelectorAll('#themeSw button').forEach(b=>b.addEventListener('click',e=>{e.preventDefault();prefs.uiTheme=b.dataset.t;savePrefs();syncTheme()}));syncTheme();
 // Title menu drawn by the page in the cozy style; the game keeps the scenery behind it.
 const TICON={play:'<path d="M8 5v14l11-7z"/>',spark:'<path d="M12 3v6M12 15v6M3 12h6M15 12h6"/>',gear:RICON.settings,book:'<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/>'};
 const tsvg=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${TICON[k]}</svg>`;
 let titleKey2='',titleSet=false;
 function updateTitle(h){
- if(!ex.titleState)return;if(!titleSet){titleSet=true;ex.setTitleHtml(1)}
+ if(!ex.titleState)return;if(!titleSet){titleSet=true;ex.setTitleHtml(1);if(ex.setKitHtml)ex.setKitHtml(1);syncTheme()}
+ updateKit(h);
  const st=h.mode===0?ex.titleState():0,on=!!(st&1);document.body.classList.toggle('titleui',on);if(!on){titleKey2='';return}
  const save=!!(st&2),panel=(st>>2)&3,cur=st>>4,info=cstr(ex.titleInfo()),key=[st,info].join('|');if(key===titleKey2)return;titleKey2=key;
  const B=$('tBody');let html='';
@@ -700,6 +702,22 @@ function updateTitle(h){
   html=items.map(([t,ic],i)=>`<button data-i="${i}" class="${i===cur?'sel':''}">${tsvg(ic)}${t}</button>`).join('')+(save&&info?`<div class="info">${esc(info)}</div>`:'');}
  B.innerHTML=html;
  B.querySelectorAll('button').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();unlockAudio();haptic();ex.titlePick(b.dataset.p!=null?+b.dataset.p:+b.dataset.i);titleKey2='';hudKey=''}));
+}
+// Explorer's Journal menu in the cozy style.
+const KITEMS=[['Partner reserve','team'],['Wild Atlas','atlas'],['Travel routes','map'],['Rest and heal','camp'],['Field handbook','book'],['Traveler wardrobe','wardrobe'],['Settings','settings'],['Item satchel','bag'],['Quests and bounties','quests'],['Save and quit','save']];
+const KICON=Object.assign({},RICON,{atlas:TICON.book,book:'<path d="M4 5c3-1 6-1 8 1 2-2 5-2 8-1v14c-3-1-6-1-8 1-2-2-5-2-8-1z"/><path d="M12 6v14"/>',save:'<path d="M5 3h11l3 3v15H5z"/><path d="M8 3v5h7V3M8 21v-7h8v7"/>'});
+let kitKey='';
+(function(){const g=$('kGrid');KITEMS.forEach(([t,ic],i)=>{const b=document.createElement('button');b.dataset.i=i;b.innerHTML=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${KICON[ic]}</svg>${t}`;
+ b.addEventListener('click',e=>{e.stopPropagation();unlockAudio();haptic();ex.kitPick(i);kitKey='';hudKey=''});g.appendChild(b)});
+ $('kClose').addEventListener('click',e=>{e.stopPropagation();ex.kitPick(-1);kitKey=''})})();
+function updateKit(h){
+ const st=ex.kitState?ex.kitState():0,on=!!(st&1);document.body.classList.toggle('kitui',on);if(!on){kitKey='';return}
+ const v=new Int32Array(mem.buffer,ex.kitInfo(),6),key=st+':'+Array.from(v).join(',');if(key===kitKey)return;kitKey=key;
+ const n=KITEMS.length;if(n>10)return;
+ document.querySelectorAll('#kGrid button').forEach((b,i)=>{b.classList.toggle('sel',i===st>>1);b.style.display=i<n?'':'none'});
+ const id=String(v[0]).padStart(3,'0'),img=$('kArt');if(!img.src.endsWith('art/'+id+'.webp'))img.src='art/'+id+'.webp';
+ $('kLeadName').textContent=cstr(v[4]);$('kName').textContent=cstr(v[5]);
+ $('kStats').innerHTML=`Lv ${v[1]} &middot; ${v[2].toLocaleString()} coins<br><b>Level cap ${v[3]}</b>`;
 }
 // Hand-drawn dialogue portraits: portraits/<first name>.webp, shown when that character speaks.
 const PORTRAITS=['una','lio','hollis','pell','noor','kes','marrow','corran','cellwright','fenwick','tam','perrin','moss','iven','neri','vale','fen','sela','bram','orrin','juniper','taro','marisol','quill','brisk','wick','halvard','ignatia','sable'],PCOLS=6,PROWS=5;
