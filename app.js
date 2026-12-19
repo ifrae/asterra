@@ -10,7 +10,7 @@ if(!('ontouchstart' in window)&&matchMedia('(pointer:fine)').matches)prefs.hideT
 try{Object.assign(prefs,JSON.parse(store.get(PREF_KEY)||'{}'))}catch(e){}
 const volGain=()=>.85*Math.pow((prefs.volume??100)/100,2);
 const savePrefs=()=>store.set(PREF_KEY,JSON.stringify(prefs));
-document.documentElement.dataset.theme=prefs.uiTheme||'meadow';
+document.documentElement.dataset.theme=prefs.uiTheme||'meadow';document.documentElement.classList.toggle('cozy',prefs.uiTheme!=='classic');
 if(prefs.v!==2){if(prefs.opacity===55)prefs.opacity=70;prefs.v=2}   // the old default was 55
 // Graphics switches (Settings > Graphics). The page's shader reads window.asterraGfx; the game gets the bits it draws itself.
 const GFX_KEYS=['weather','lightning','ambient','atmos','daylight','bloom','tint','vignette','dof','arrow','banner'];
@@ -81,7 +81,7 @@ function paint(){
  AsterraFX.changed();
  if(!img)return;sctx.putImageData(img,0,0);bctx.drawImage(small,0,0,big.width,big.height);ctx.drawImage(big,0,0,canvas.width,canvas.height);
  if(!ex)return;
- const n=ex.spriteCount();if(!n)return;
+ const n=ex.spriteCount();if(!n){drawCozyUI();return;}
  const sx=canvas.width/416,sy=canvas.height/192,dv=new DataView(mem.buffer,ex.sprites(),n*20);
  const tv=ex.tint?ex.tint():0,tr=tv&1023,tg=(tv>>10)&1023,tb=(tv>>20)&1023,dim=tv&&!(tr===256&&tg===256&&tb===256)?`brightness(${((tr+tg+tb)/768).toFixed(2)})${tr>tb+40?' sepia(0.35)':''}${tb>tr+40?' hue-rotate(12deg) saturate(0.8)':''}`:'';
  for(let i=0;i<n;i++){const o=i*20,id=dv.getInt16(o,true),x=dv.getInt16(o+2,true),y=dv.getInt16(o+4,true),size=dv.getInt16(o+6,true),
@@ -94,6 +94,49 @@ function paint(){
  // Anything drawn over a Terra after it (a speech bubble, a particle) goes back on top.
  if(!overImg||overImg.data.buffer!==mem.buffer)overImg=new ImageData(new Uint8ClampedArray(mem.buffer,ex.overlay(),416*192*4),416,192);
  soctx.putImageData(overImg,0,0);boctx.clearRect(0,0,bigO.width,bigO.height);boctx.drawImage(smallO,0,0,bigO.width,bigO.height);ctx.drawImage(bigO,0,0,canvas.width,canvas.height);
+ drawCozyUI();
+}
+// Cozy UI: the game hands over its panels, buttons, type tags and words, and they are
+// drawn here with rounded corners and a real typeface over the frame.
+const c555=c=>`rgb(${(c&31)*255/31|0},${((c>>5)&31)*255/31|0},${((c>>10)&31)*255/31|0})`;
+const mix555=(a,b,t)=>{const r=v=>[(v&31)*255/31,((v>>5)&31)*255/31,((v>>10)&31)*255/31],A=r(a),B=r(b);return `rgb(${A.map((v,i)=>v+(B[i]-v)*t|0).join(',')})`};
+let cozyFont='';
+function drawCozyUI(){
+ if(!ex||!ex.uiCount)return;const n=ex.uiCount();if(!n)return;
+ if(!cozyFont)cozyFont=(getComputedStyle(document.documentElement).getPropertyValue('--czSerif')||'').trim()||'Georgia, "Iowan Old Style", "Palatino Linotype", serif';
+ const sx=canvas.width/416,sy=canvas.height/192,dv=new DataView(mem.buffer,ex.uiList(),n*20),px=img&&img.data;
+ const sample=(x,y)=>{x=Math.max(0,Math.min(415,x|0));y=Math.max(0,Math.min(191,y|0));const o=(y*416+x)*4;return px?`rgb(${px[o]},${px[o+1]},${px[o+2]})`:'#000'};
+ ctx.save();ctx.textBaseline='alphabetic';
+ for(let i=0;i<n;i++){const o=i*20,k=dv.getInt16(o,true),x=dv.getInt16(o+2,true),y=dv.getInt16(o+4,true),w=dv.getInt16(o+6,true),h=dv.getInt16(o+8,true),fl=dv.getInt16(o+10,true),col=dv.getUint16(o+12,true),aux=dv.getUint16(o+14,true),tp=dv.getUint32(o+16,true);
+  if(k===5){ // panel: soften the corners, a fine edge and a soft drop below
+   const X=x*sx,Y=y*sy,W=w*sx,H=h*sy,r=Math.min(6*sy,H/2,W/2),outside=x>3?sample(x-3,y+(h>>1)):sample(x+w+3,y+(h>>1));
+   ctx.beginPath();ctx.rect(X-1,Y-1,W+2,H+2);ctx.roundRect(X,Y,W,H,r);ctx.fillStyle=outside;ctx.fill('evenodd');
+   ctx.beginPath();ctx.roundRect(X,Y+1.5*sy,W,H,r);ctx.roundRect(X,Y,W,H,r);ctx.fillStyle='rgba(60,40,20,.10)';ctx.fill('evenodd');
+   ctx.beginPath();ctx.roundRect(X+.5,Y+.5,W-1,H-1,r);if(fl&0x100){ctx.strokeStyle=c555(aux);ctx.lineWidth=2*sy;}else{ctx.strokeStyle=mix555(aux,col,.45);ctx.lineWidth=Math.max(1,.6*sy);}ctx.stroke();
+  }else if(k===6){ // button pill
+   const X=x*sx,Y=y*sy,W=w*sx,H=h*sy,r=H/2,prim=fl&1,off=fl&2;
+   ctx.beginPath();ctx.roundRect(X,Y+1*sy,W,H,r);ctx.fillStyle='rgba(60,40,20,.12)';ctx.fill();
+   ctx.beginPath();ctx.roundRect(X,Y,W,H,r);ctx.fillStyle=c555(col);ctx.globalAlpha=off?.6:1;ctx.fill();
+   if(!prim){ctx.strokeStyle=mix555(aux,col,.4);ctx.lineWidth=Math.max(1,.6*sy);ctx.stroke();}ctx.globalAlpha=1;
+   const fg=prim?'#fff':mix555(aux,col,off?.55:0);ctx.strokeStyle=fg;ctx.lineWidth=Math.max(1,1.3*sy);ctx.lineCap='round';ctx.lineJoin='round';
+   if(fl&4){ctx.beginPath();ctx.moveTo(X+11*sx,Y+H/2-3*sy);ctx.lineTo(X+8*sx,Y+H/2);ctx.lineTo(X+11*sx,Y+H/2+3*sy);ctx.stroke();}
+   if(fl&8){ctx.beginPath();ctx.moveTo(X+8*sx,Y+H/2-3*sy);ctx.lineTo(X+5*sx,Y+H/2);ctx.lineTo(X+8*sx,Y+H/2+3*sy);ctx.moveTo(X+W-8*sx,Y+H/2-3*sy);ctx.lineTo(X+W-5*sx,Y+H/2);ctx.lineTo(X+W-8*sx,Y+H/2+3*sy);ctx.stroke();}
+  }else if(k===3){ // type tag
+   const t=cstr(tp),X=x*sx,Y=y*sy,W=w*sx,H=12*sy;
+   ctx.beginPath();ctx.roundRect(X,Y,W,H,H/2);ctx.fillStyle=c555(col);ctx.fill();
+   ctx.font=`600 ${8.6*sy}px ${cozyFont}`;ctx.fillStyle='#fff';ctx.textAlign='center';
+   let m=ctx.measureText(t).width;if(m>W-4*sx){ctx.font=`600 ${8.6*sy*(W-4*sx)/m}px ${cozyFont}`;}
+   ctx.fillText(t,X+W/2,Y+H*.74);ctx.textAlign='left';
+  }else if(k===0||k===1){
+   let t=cstr(tp).replace(/\x9b/g,'\u203a');if(!t.trim())continue;if(t==='<')t='\u2039';else if(t==='>')t='\u203a';
+   const head=k===1,fs=(head?13.5:10.4)*sy,weight=head||(aux&0x200)?'700':(col===0x7fff||c555(col)==='rgb(255,255,255)'?'600':'500');
+   ctx.font=`${weight} ${fs}px ${cozyFont}`;let m=ctx.measureText(t).width;const lim=Math.max(6,w)*sx*1.04;
+   if(m>lim){ctx.font=`${weight} ${fs*lim/m}px ${cozyFont}`;m=lim;}
+   let X=x*sx;if(fl&1)X-=m;else if(fl&4)X-=m/2;
+   ctx.fillStyle=c555(col);ctx.fillText(t,X,(y+(head?12.5:8.2))*sy);
+  }
+ }
+ ctx.restore();
 }
 
 // ---------- HUD widgets ----------
@@ -105,7 +148,7 @@ function readHud(){
 let hudKey='';
 let lastHud=null;
 function fxScene(){const h=lastHud;if(!h||!h.fx)return null;
- const kind=document.body.classList.contains('battle')?'battle':h.scene===1?'field':h.scene===2?'room':h.mode===0?'title':null;
+ const kind=document.body.classList.contains('battle')?'battle':h.scene===1&&!(h.mode===3&&h.view===0)?'field':h.scene===2?'room':h.mode===0?'title':null;
  if(window.AsterraFX)AsterraFX.rested(h.rests);
  const z=window.fxZone!=null?window.fxZone:h.zone;return kind?{zone:z,kind,level:h.fx}:null}
 function placeHud(h){
@@ -328,7 +371,7 @@ function refreshTouch(){
 // Touch menus: on menu screens the buttons hide; a tap picks what is under the finger and a
 // swipe moves the selection. The Back pill stands in for B.
 const MENU_MODES=new Set([0,1,2,4,5,6,7,8,9,10,11,12,14,15,16,17,18,19,20,21,22,23,24,25,26,27]);
-function touchMenuOn(){return !!(prefs.touchMenus&&running&&lastHud&&MENU_MODES.has(lastHud.mode))}
+function touchMenuOn(){return !!(prefs.touchMenus&&running&&lastHud&&(MENU_MODES.has(lastHud.mode)||(lastHud.mode===3&&lastHud.view===0)))}
 const gest=new Map();
 // Menus scroll like lists: drag a finger up to go down the list (one row per row-height dragged),
 // flick to keep going, swipe sideways for the next or previous page. Steps are queued and fed
@@ -621,7 +664,7 @@ if('serviceWorker' in navigator&&location.protocol==='https:'){
  let swap=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!running&&!swap&&navigator.serviceWorker.controller){swap=true;location.reload()}});
 }
 // Console helpers for testing: asterraDebug.wild(id,level) meets a chosen wild Terra.
-window.asterraDebug={raw:k=>ex&&ex.testLiving(k),simLog:()=>ex&&ex.simLog?cstr(ex.simLog()):"",perf:()=>{let t=performance.now();for(let i=0;i<60;i++)ex.step();const a=(performance.now()-t)/60;t=performance.now();for(let i=0;i<60;i++)ex.render(128);const b=(performance.now()-t)/60;t=performance.now();for(let i=0;i<60;i++)paint();return [a,b,(performance.now()-t)/60]},theme:t=>ex&&ex.testTheme(t),wild:(id,lv)=>ex&&ex.testWild(id,lv||10),cards:n=>ex&&ex.testCards(n),join:(id,lv)=>ex&&ex.testJoin(id,lv||8),travel:z=>ex&&ex.testTravel(z),place:(x,y)=>ex&&ex.testPlace(x,y),keeper:(z,i)=>ex&&ex.testKeeper(z,i),cosmetics:t=>ex&&ex.testCosmetics(t),relay:()=>ex&&ex.testRelay(),hud:()=>readHud(),battle:()=>ex&&readBattle(),egg:id=>ex&&ex.testEgg(id),status:(a,b)=>ex&&ex.testStatus(a,b),learn:(id,lv)=>ex&&ex.testLearn(id,lv||12),gender:id=>ex&&ex.testGender(id),tamer:()=>ex&&ex.testTamer(),pull:()=>ex&&ex.testLiving(99),date:md=>{window.__fakeDate=md},event:k=>ex&&ex.testLiving(200+k),evState:()=>ex&&ex.testLiving(210),me:()=>{const v=ex.testLiving(214);return [v>>8,v&255]},stamps:()=>ex&&ex.testLiving(211),lost:()=>ex&&ex.testLiving(212),bountyDone:()=>ex&&ex.testLiving(213),station:()=>ex&&ex.testLiving(215),quests:()=>ex&&ex.testLiving(216),qtalk:()=>ex&&ex.testLiving(217),chapter:()=>ex&&ex.testLiving(219),setch:c=>ex&&ex.testLiving(230+c),setl:(i,v)=>ex&&ex.testLiving(100000+i*256+v),duel:()=>ex&&ex.testLiving(220),win:()=>ex&&ex.testLiving(223),shop:()=>ex&&ex.testLiving(310),settings:()=>ex&&ex.testLiving(311),routes:()=>ex&&ex.testLiving(312),wander:()=>ex&&ex.testLiving(313),flee:()=>ex&&ex.testLiving(314),warden:()=>ex&&ex.testLiving(226),fight:()=>ex&&ex.testLiving(228),lead:i=>ex&&ex.testLiving(300+i),foe:()=>{const v=ex.testLiving(227);return [v>>16,v>>8&255,v&255]},toSaga:()=>ex&&ex.testLiving(224),starter:()=>ex&&ex.testLiving(225),daycare:()=>ex&&ex.testLiving(221),wearAll:()=>ex&&ex.testLiving(222),caught:id=>ex&&ex.testLiving(1000+id),hour:h=>ex&&ex.testLiving(100+h),living:()=>ex&&Array.from({length:9},(_,k)=>{const v=ex.testLiving(k);return v?[(v>>8&255)-64,(v&255)-64,v>>16]:null})};
+window.asterraDebug={raw:k=>ex&&ex.testLiving(k),kit:i=>ex&&ex.kitGo(i),cozy:t=>ex&&ex.setCozy(t),ovn:()=>{const a=new Uint32Array(mem.buffer,ex.overlay(),416*192);let n=0,mx=416,my=192,Mx=0,My=0;for(let i=0;i<a.length;i++)if(a[i]){n++;const x=i%416,y=i/416|0;mx=Math.min(mx,x);my=Math.min(my,y);Mx=Math.max(Mx,x);My=Math.max(My,y)}return [n,ex.spriteCount(),mx,my,Mx,My]},uiDump:()=>{const n=ex.uiCount(),dv=new DataView(mem.buffer,ex.uiList(),n*20),o=[];for(let i=0;i<n;i++)o.push([dv.getInt16(i*20,true),dv.getInt16(i*20+2,true),dv.getInt16(i*20+4,true),dv.getInt16(i*20+6,true),cstr(dv.getUint32(i*20+16,true))].join(" "));return o.join("\n")},simLog:()=>ex&&ex.simLog?cstr(ex.simLog()):"",perf:()=>{let t=performance.now();for(let i=0;i<60;i++)ex.step();const a=(performance.now()-t)/60;t=performance.now();for(let i=0;i<60;i++)ex.render(128);const b=(performance.now()-t)/60;t=performance.now();for(let i=0;i<60;i++)paint();return [a,b,(performance.now()-t)/60]},theme:t=>ex&&ex.testTheme(t),wild:(id,lv)=>ex&&ex.testWild(id,lv||10),cards:n=>ex&&ex.testCards(n),join:(id,lv)=>ex&&ex.testJoin(id,lv||8),travel:z=>ex&&ex.testTravel(z),place:(x,y)=>ex&&ex.testPlace(x,y),keeper:(z,i)=>ex&&ex.testKeeper(z,i),cosmetics:t=>ex&&ex.testCosmetics(t),relay:()=>ex&&ex.testRelay(),hud:()=>readHud(),battle:()=>ex&&readBattle(),egg:id=>ex&&ex.testEgg(id),status:(a,b)=>ex&&ex.testStatus(a,b),learn:(id,lv)=>ex&&ex.testLearn(id,lv||12),gender:id=>ex&&ex.testGender(id),tamer:()=>ex&&ex.testTamer(),pull:()=>ex&&ex.testLiving(99),date:md=>{window.__fakeDate=md},event:k=>ex&&ex.testLiving(200+k),evState:()=>ex&&ex.testLiving(210),me:()=>{const v=ex.testLiving(214);return [v>>8,v&255]},stamps:()=>ex&&ex.testLiving(211),lost:()=>ex&&ex.testLiving(212),bountyDone:()=>ex&&ex.testLiving(213),station:()=>ex&&ex.testLiving(215),quests:()=>ex&&ex.testLiving(216),qtalk:()=>ex&&ex.testLiving(217),chapter:()=>ex&&ex.testLiving(219),setch:c=>ex&&ex.testLiving(230+c),setl:(i,v)=>ex&&ex.testLiving(100000+i*256+v),duel:()=>ex&&ex.testLiving(220),win:()=>ex&&ex.testLiving(223),shop:()=>ex&&ex.testLiving(310),settings:()=>ex&&ex.testLiving(311),routes:()=>ex&&ex.testLiving(312),wander:()=>ex&&ex.testLiving(313),flee:()=>ex&&ex.testLiving(314),warden:()=>ex&&ex.testLiving(226),fight:()=>ex&&ex.testLiving(228),lead:i=>ex&&ex.testLiving(300+i),foe:()=>{const v=ex.testLiving(227);return [v>>16,v>>8&255,v&255]},toSaga:()=>ex&&ex.testLiving(224),starter:()=>ex&&ex.testLiving(225),daycare:()=>ex&&ex.testLiving(221),wearAll:()=>ex&&ex.testLiving(222),caught:id=>ex&&ex.testLiving(1000+id),hour:h=>ex&&ex.testLiving(100+h),living:()=>ex&&Array.from({length:9},(_,k)=>{const v=ex.testLiving(k);return v?[(v>>8&255)-64,(v&255)-64,v>>16]:null})};
 // Save and quit (field kit): the game has just written its save. Check the stored copy matches,
 // push the Claude account copy straight away, then say it is safe to close.
 async function saveQuitFlow(ok){
@@ -684,7 +727,7 @@ settings:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3
 })();
 // UI themes
 const COZY={meadow:1,dusk:2,seaglass:3,ember:4,classic:0};
-function syncTheme(){const t=prefs.uiTheme||'meadow';document.documentElement.dataset.theme=t==='classic'?'meadow':t;if(typeof ex!=='undefined'&&ex&&ex.setCozy)ex.setCozy(COZY[t]??1);document.querySelectorAll('#themeSw button').forEach(b=>b.classList.toggle('on',b.dataset.t===t))}
+function syncTheme(){const t=prefs.uiTheme||'meadow';document.documentElement.dataset.theme=t==='classic'?'meadow':t;document.documentElement.classList.toggle('cozy',t!=='classic');if(typeof ex!=='undefined'&&ex&&ex.setCozy)ex.setCozy(COZY[t]??1);document.querySelectorAll('#themeSw button').forEach(b=>b.classList.toggle('on',b.dataset.t===t))}
 document.querySelectorAll('#themeSw button').forEach(b=>b.addEventListener('click',e=>{e.preventDefault();prefs.uiTheme=b.dataset.t;savePrefs();syncTheme()}));syncTheme();
 // Title menu drawn by the page in the cozy style; the game keeps the scenery behind it.
 const TICON={play:'<path d="M8 5v14l11-7z"/>',spark:'<path d="M12 3v6M12 15v6M3 12h6M15 12h6"/>',gear:RICON.settings,book:'<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/>'};

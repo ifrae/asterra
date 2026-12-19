@@ -369,6 +369,18 @@ body.kitui #kitUI{display:block}
 body.portrait #kitUI .kbody{flex-direction:column}body.portrait #kitUI .klead{flex:0 0 auto;flex-direction:row;gap:12px;justify-content:flex-start}body.portrait #kArt{width:90px;height:90px;flex:none}
 body.portrait #kitUI .kgrid{grid-auto-rows:minmax(48px,64px);align-content:start}
 body.kitui #pad,body.kitui #menuBtn{visibility:hidden}
+
+/* Cozy battle: the same cards and buttons, in the cream-and-serif style */
+html.cozy #battle,html.cozy .b,html.cozy #actA{font-family:var(--czSerif)!important;-webkit-font-smoothing:antialiased}
+html.cozy #battle{font-size:calc(var(--fs,15px)*1.02)}
+html.cozy .bcard,html.cozy #bLog,html.cozy #bMenu .opt{background:var(--czCard)!important;border:1.5px solid var(--czLine)!important;border-radius:16px!important;box-shadow:0 3px 10px rgba(60,40,20,.18)!important;color:var(--czInk)}
+html.cozy #bMenu .opt.mv{border-left-width:5px!important}
+html.cozy .bcard .bname,html.cozy #bMenu .opt .t,html.cozy #bMenu .opt b{font-weight:700!important}
+html.cozy .tchip,html.cozy .btag{border-radius:999px!important;padding:0 7px!important;color:#fff!important}
+html.cozy #bYou .btag{background:var(--czGreen)!important}html.cozy #bFoe .btag{background:var(--czCoral)!important}
+html.cozy #bFoe{border-right:1.5px solid var(--czLine)!important}
+html.cozy .bhp{border-radius:999px!important;overflow:hidden}
+html.cozy #bMenu .opt.sel,html.cozy #bMenu .opt:active{background:var(--czGreen)!important;color:var(--czCard)!important}
 </style>
 </head>
 <body class="landscape">
