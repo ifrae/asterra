@@ -145,7 +145,8 @@ if(!clockStart)setHour(9);
 function gameHour(){const p=((Date.now()-clockStart)%CYCLE+CYCLE)%CYCLE/60000;return p<16?5+p:(21+(p-16)*2)%24}
 function rested(n){if(lastRests!==null&&n>lastRests)setHour(7);lastRests=n}
 let hourOverride=null;
-function sky(){const hr=hourOverride!=null?hourOverride:gameHour();const ramp=(x,a,b)=>Math.max(0,Math.min(1,(x-a)/(b-a)));
+let sceneHour=null;
+function sky(){const hr=hourOverride!=null?hourOverride:sceneHour!=null?sceneHour:gameHour();const ramp=(x,a,b)=>Math.max(0,Math.min(1,(x-a)/(b-a)));
  const night=Math.max(1-ramp(hr,5,7),ramp(hr,20,22));const dawn=hr<12?Math.min(ramp(hr,5,6.5),1-ramp(hr,7.5,9)):0;const dusk=hr>12?Math.min(ramp(hr,16.5,18.5),1-ramp(hr,20,21.5)):0;return {night,dawn,dusk}}
 // scene: null (off) or {zone, kind:'field'|'room'|'battle'|'title', level:0..2}
 function frame(src,scene){
@@ -157,10 +158,25 @@ function frame(src,scene){
  if(lite){if(!fresh&&now-liteT<1)return;liteT=now}
  if(fresh){gl.bindTexture(gl.TEXTURE_2D,tex);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,src);fresh=false}
  const zc=Z[Math.max(0,Math.min(Z.length-1,scene.zone|0))],room=scene.kind==='room';
+ sceneHour=scene.hour!=null?scene.hour:null;
  const s=room||scene.zone===4||scene.zone===10?{night:0,dawn:0,dusk:0}:sky();
  if(scene.zone===9)s.night=Math.max(s.night,.85);
  const amt=lite?.55:scene.level>=2?1.15:.8;
- let w1=zc[0],w2=zc[1],w3=zc[2];
+ // The game draws falling weather itself (rain, snow, petals, ash) on its pixel grid; the
+ // shader adds the sky that goes with the current weather: clouds, fog, shimmer, lightning.
+ const wt=scene.kind==='field'||scene.kind==='title'?(scene.weather|0):0;
+ let w1=[0,0,0,0],w2=zc[1].slice(),w3=zc[2].slice(),tint=zc[3];
+ const clouds=[0,.28,.12,.1,.22,0,.5,0,0,.35,0,0][wt]||0;
+ if(wt&&wt!==7&&wt!==8)w2[3]=0;                                   // no sun rays under cloud
+ if(wt===3)w2[2]=Math.max(w2[2],.85);
+ if(wt===2)w2[2]=Math.max(w2[2],.3);
+ if(wt===9)w2[2]=1;
+ if(wt===1||wt===6)w2[2]=Math.max(w2[2],.25);
+ if(wt===11)w3[2]=Math.max(w3[2],1);
+ if(wt===5)w3[1]=Math.max(w3[1],.7);
+ if(wt===4)tint=[tint[0]*1.06,tint[1]*.96,tint[2]*.9];
+ if(wt===1||wt===6||wt===9)tint=[tint[0]*.95,tint[1]*.98,tint[2]*1.05];
+ w3[3]=Math.min(1,w3[3]+clouds);
  const g=window.asterraGfx||{},no=k=>g[k]===false;
  if(lite){w1=[0,0,0,0];w2=[0,0,0,0];w3=[0,0,0,zc[2][3]]}
  if(room){w1=[0,0,0,0];w2=[0,.5,0,0];w3=[0,0,0,0]}
@@ -168,15 +184,14 @@ function frame(src,scene){
  if(no('ambient')){w2=[0,0,w2[2],w2[3]];w3=[w3[0],0,w3[2],w3[3]]}
  if(no('atmos')){w2=[w2[0],w2[1],0,0];w3=[0,w3[1],0,w3[3]]}
  if(no('daylight')){s.night=s.dawn=s.dusk=0}
- // Rain comes and goes.
- if(w1[0]>0&&!lite){const k=.45+.55*Math.max(0,Math.sin(now*.021)*.5+.5);w1=[w1[0]*k,w1[1],w1[2],w1[3]];
-  if(now>nextBolt){if(nextBolt&&Math.random()<.5)flashT=now;nextBolt=now+8+Math.random()*16}}
+ // Storms: lightning every so often.
+ if(wt===6&&!lite){if(now>nextBolt){if(nextBolt&&Math.random()<.6)flashT=now;nextBolt=now+6+Math.random()*12}}
  const fl=no('lightning')?0:Math.max(0,1-(now-flashT)*4)*(now-flashT<.6?(Math.sin((now-flashT)*40)>0?1:.4):0);
  gl.viewport(0,0,cv.width,cv.height);
  gl.uniform1i(U.T,0);gl.uniform2f(U.R,cv.width,cv.height);gl.uniform1f(U.t,now);gl.uniform1f(U.amt,amt);gl.uniform1f(U.soft,scene.kind==='battle'?1:0);   // battles keep Terra close to their true colours at night
  gl.uniform1f(U.wx,scene.level>=2?.6:.3);   // weather stays in the background: 30% by default, 60% on High
  gl.uniform1f(U.night,s.night);gl.uniform1f(U.dusk,s.dusk);gl.uniform1f(U.dawn,s.dawn);gl.uniform1f(U.flash,fl);gl.uniform1f(U.wind,zc[4]);
- gl.uniform1f(U.bloomK,no('bloom')?0:lite?0:room?.6:1);gl.uniform1f(U.vig,no('vignette')?0:1);gl.uniform4fv(U.W1,w1);gl.uniform4fv(U.W2,w2);gl.uniform4fv(U.W3,room?[0,0,0,0]:w3);gl.uniform3fv(U.tint,no('tint')?[1,1,1]:room?[1.04,.98,.92]:zc[3]);
+ gl.uniform1f(U.bloomK,no('bloom')?0:lite?0:room?.6:1);gl.uniform1f(U.vig,no('vignette')?0:1);gl.uniform4fv(U.W1,w1);gl.uniform4fv(U.W2,w2);gl.uniform4fv(U.W3,room?[0,0,0,0]:w3);gl.uniform3fv(U.tint,no('tint')?[1,1,1]:room?[1.04,.98,.92]:tint);
  gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
 }
 return {init,place,changed,frame,get ok(){return !!gl},debug(hr){hourOverride=hr},rested,hour:gameHour,setHour};
