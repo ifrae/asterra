@@ -108,23 +108,28 @@ function fxScene(){const h=lastHud;if(!h||!h.fx)return null;
  if(window.AsterraFX)AsterraFX.rested(h.rests);
  const z=window.fxZone!=null?window.fxZone:h.zone;return kind?{zone:z,kind,level:h.fx}:null}
 function placeHud(h){
- const c=$('clock'),p=$('purse'),g=$('goal'),pt=$('party');
- if(c&&h.clock!=null){$('clockT').textContent=h.clock;c.className='p'+h.ph;}
- requestAnimationFrame(()=>{const W=document.getElementById('hud').clientWidth||innerWidth;
-  if(c&&p){c.style.right=(W-p.offsetLeft+6)+'px';}
-  if(g&&pt){g.style.top=(pt.offsetTop+pt.offsetHeight+6)+'px';}});
+ const c=$('clock');if(c&&h.clock!=null){$('clockT').textContent=h.clock;c.className='p'+h.ph;}
+ placeCozy();
+}
+// Strip above the picture and dock below it in portrait; overlaid on the picture in landscape.
+function placeCozy(){
+ const r=document.documentElement.style,cs=getComputedStyle(document.documentElement),px=v=>parseFloat(cs.getPropertyValue(v))||0;
+ const st=px('--st'),sb=px('--sb'),H=innerHeight,g=gameRect||{top:0,height:H};
+ if(document.body.classList.contains('portrait')){
+  const sh=($('topStrip').offsetHeight||36)+8;r.setProperty('--stripT',Math.max(st+6,g.top-sh)+'px');r.setProperty('--dockB',Math.max(sb+8,H-(g.top+g.height)-66)+'px');r.setProperty('--tabY',(g.top+g.height/2)+'px');
+ }else{r.setProperty('--stripT',(st+6)+'px');r.setProperty('--dockB',(sb+30)+'px');r.setProperty('--tabY','33%');}
 }
 function updateHud(){
- const h=readHud();if(!h)return;lastHud=h;
+ const h=readHud();if(!h)return;lastHud=h;updatePortrait(h);
  if(ex.setTouchUI)ex.setTouchUI(prefs.touchMenus?1:0);
  if(ex.setGfx)ex.setGfx(gfxBits());if(ex.setArrowColor)ex.setArrowColor(parseInt((prefs.arrowColor||'#ffd65c').slice(1),16));
  {const on=touchMenuOn();if(on!==document.body.classList.contains('touchmenu')){document.body.classList.toggle('touchmenu',on);requestAnimationFrame(placeBattleBack)}}
  if(ex.clockText){h.clock=cstr(ex.clockText());h.ph=ex.clockPhase()}
  const key=JSON.stringify(h);if(key===hudKey)return;hudKey=key;
- const show=h.view>0;document.body.classList.toggle('hud',show);
+ const show=h.view>0;document.body.classList.toggle('hud',show);document.body.classList.toggle('field',h.view===1);if(h.view!==1&&document.body.classList.contains('ringOpen'))ringClose();
  $('actA').textContent=show&&h.action?h.action:'';
  if(!show)return;
- $('coins').textContent=h.coins.toLocaleString();
+ $('coins').textContent=h.coins.toLocaleString();if(ex.itemCount){const n=ex.itemCount(4);$('flaskN').textContent=n;$('flask').classList.toggle('none',!n)}
  $('zone').textContent=h.zoneName;$('task').textContent=h.task;
  $('party').innerHTML=h.party.map((id,i)=>{if(!id)return '<div class="slot empty"></div>';
   const f=h.mx[i]?Math.max(0,h.hp[i])/h.mx[i]:0,c=f>.5?'#76d684':f>.2?'#f0cc5c':'#e0607a';
@@ -266,7 +271,7 @@ function artFor(id,shiny,tint){
  if(tint){x.globalCompositeOperation='source-atop';x.fillStyle=`rgba(255,255,255,${Math.min(1,tint/16)})`;x.fillRect(0,0,c.width,c.height)}
  if(variants.size>40)variants.clear();variants.set(key,c);return c;
 }
-addEventListener('resize',layout);addEventListener('orientationchange',()=>setTimeout(layout,120));
+addEventListener('resize',()=>{layout();placeCozy()});addEventListener('orientationchange',()=>setTimeout(layout,120));
 
 // ---------- party strip: drag a Terra to a new slot (the first slot leads) ----------
 (function(){
@@ -287,6 +292,7 @@ addEventListener('resize',layout);addEventListener('orientationchange',()=>setTi
  });
  const end=e=>{if(!drag||e.pointerId!==drag.id)return;const d=drag;drag=null;d.ghost.remove();d.el.classList.remove('lifted');
   slots().forEach(el=>el.classList.remove('dropAt'));
+  if(!d.moved&&e.type==='pointerup'&&d.from>0&&ex&&ex.partyMove(d.from,0)){haptic();hudKey='';toast('New lead partner');return}
   if(d.moved&&e.type==='pointerup'){const to=targetAt(e.clientX);if(to!==d.from&&ex&&ex.partyMove(d.from,to)){haptic();hudKey='';toast(to===0?'New lead partner':'Team order saved')}}};
  strip.addEventListener('pointerup',end);strip.addEventListener('pointercancel',end);
 })();
@@ -343,7 +349,7 @@ function gestureEnd(g,x,y,t){
  const c=$('screen').getBoundingClientRect();if(!ex||x<c.left||x>c.right||y<c.top||y>c.bottom)return;
  if(ex.tap(Math.floor((x-c.left)/c.width*416),Math.floor((y-c.top)/c.height*192)))haptic();
 }
-addEventListener('pointerdown',e=>{if(e.button>0||!document.body.classList.contains('touchmenu')||e.target.closest('#menu,#menuBtn,#backBtn,#bBack,#bMenu,#party,#bDbl .pick'))return;
+addEventListener('pointerdown',e=>{if(e.button>0||!document.body.classList.contains('touchmenu')||e.target.closest('#menu,#menuBtn,#backBtn,#bBack,#bMenu,#party,#bDbl .pick,#dock,#topStrip,#edgeTab,#ring'))return;
  unlockAudio();gest.set(e.pointerId,{x:e.clientX,y:e.clientY,n:0,axis:'',hist:[[e.timeStamp,e.clientY]],slot:lastHud&&lastHud.mode===21?partySlotAt(e.clientX,e.clientY):-1,over:-1,drag:false})},{passive:true});
 addEventListener('pointermove',e=>{const g=gest.get(e.pointerId);if(g)gestureMove(g,e.clientX,e.clientY,e.timeStamp)},{passive:true});
 const pad=$('pad');
@@ -532,7 +538,7 @@ addEventListener('wheel',e=>{if(!running||!lastHud||!MENU_MODES.has(lastHud.mode
 let wheelAcc=0;
 // Number keys pick battle options (1 = first button).
 addEventListener('keydown',e=>{if(!running||!ex||!lastHud||lastHud.mode!==8||!/^Digit[1-6]$/.test(e.code)||$('menu').classList.contains('open'))return;const el=document.querySelector('#bMenu .opt[data-i="'+(+e.code.slice(5)-1)+'"]');if(el){e.preventDefault();unlockAudio();ex.battleTap(+el.dataset.i)}});
-addEventListener('mousedown',e=>{if(!running||!ex||!lastHud||e.target.closest('#menu,#menuBtn,#bMenu,#bBack,#party,button,input,label'))return;
+addEventListener('mousedown',e=>{if(!running||!ex||!lastHud||e.target.closest('#menu,#menuBtn,#bMenu,#bBack,#party,button,input,label,#dock,#topStrip,#edgeTab,#ring'))return;
  const m=lastHud.mode;
  if(e.button===2){unlockAudio();latched|=FIELDISH.has(m)&&lastHud.view?BIT.START:BIT.B;return}
  if(e.button===0&&FIELDISH.has(m)&&!document.body.classList.contains('touchmenu')&&screenXY(e)){unlockAudio();latched|=BIT.A}
@@ -632,6 +638,53 @@ async function saveQuitFlow(ok){
 }
 $('quitResume').addEventListener('click',()=>{$('quitBox').classList.remove('open');songKey='';last=performance.now()});
 boot();
+// ---------- cozy field UI: edge ring, quick flask, strip, dialogue portraits ----------
+const RING=[['team','Team',0],['bag','Bag',7],['map','Map',2],['quests','Quests',8],['camp','Camp',3],['wardrobe','Wardrobe',5],['settings','Settings',-1]];
+const RICON={team:'<circle cx="9" cy="9" r="3.2"/><circle cx="16.5" cy="10" r="2.6"/><path d="M3.5 19c.6-3.4 3-5 5.5-5s4.9 1.6 5.5 5M14 14.4c2.6-.6 5.6.6 6.5 4.6"/>',
+bag:'<path d="M5 9h14l-1 11H6z"/><path d="M9 9V6a3 3 0 0 1 6 0v3M9 13h6"/>',map:'<path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/>',
+quests:'<path d="M6 3h10l3 3v15H6z"/><path d="M12 8v5M12 16.5v.5"/>',camp:'<path d="M12 4 3 20h18z"/><path d="M12 11l-3 9M12 11l3 9"/>',
+wardrobe:'<path d="M8 3 3 6l2 5 3-1v11h8V10l3 1 2-5-5-3c0 2-1.8 3-4 3s-4-1-4-3z"/>',
+settings:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/>'};
+(function(){
+ const ring=$('ring'),arc=$('ringArc'),tab=$('edgeTab');
+ RING.forEach(([k,label,i])=>{const d=document.createElement('div');d.className='rit';d.dataset.k=k;
+  d.innerHTML=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${RICON[k]}</svg>${label}`;
+  d.addEventListener('click',e=>{e.stopPropagation();haptic();ringClose();if(i<0){openMenu();return}if(ex&&ex.kitGo)ex.kitGo(i);hudKey=''});ring.appendChild(d)});
+ window.ringOpen=()=>{if(!lastHud||lastHud.view!==1)return;unlockAudio();
+  const cs=getComputedStyle(document.documentElement),px=v=>parseFloat(cs.getPropertyValue(v))||0;
+  const W=innerWidth,H=innerHeight,st=px('--st'),sb=px('--sb'),sr=px('--sr');
+  const cy=document.body.classList.contains('portrait')?parseFloat(cs.getPropertyValue('--tabY'))||H/2:(st+H-sb)/2;
+  const room=Math.min(cy-st-8,H-sb-cy-8)-31,R=Math.max(96,Math.min(170,room/Math.sin(72*Math.PI/180)));
+  const n=RING.length;Object.assign(arc.style,{width:(R*2+92)+'px',height:(R*2+92)+'px',top:cy+'px',right:sr+'px'});
+  [...ring.querySelectorAll('.rit')].forEach((d,j)=>{const a=(-72+j*144/(n-1))*Math.PI/180;d.style.left=(W-sr-Math.cos(a)*R)+'px';d.style.top=(cy+Math.sin(a)*R)+'px';d.style.transitionDelay=(j*22)+'ms'});
+  document.body.classList.add('ringOpen');ring.setAttribute('aria-hidden','false');
+  requestAnimationFrame(()=>{arc.classList.add('on');ring.querySelectorAll('.rit').forEach(d=>d.classList.add('on'))});haptic()};
+ window.ringClose=()=>{document.body.classList.remove('ringOpen');arc.classList.remove('on');ring.querySelectorAll('.rit').forEach(d=>d.classList.remove('on'));ring.setAttribute('aria-hidden','true')};
+ let sw=null;
+ tab.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();sw={x:e.clientX,id:e.pointerId,done:false};tab.setPointerCapture(e.pointerId)});
+ tab.addEventListener('pointermove',e=>{if(sw&&!sw.done&&e.clientX-sw.x<-14){sw.done=true;ringOpen()}});
+ tab.addEventListener('pointerup',e=>{if(sw&&!sw.done){document.body.classList.contains('ringOpen')?ringClose():ringOpen()}sw=null});
+ let rs=null;
+ ring.addEventListener('pointerdown',e=>{rs={x:e.clientX,y:e.clientY}});
+ ring.addEventListener('pointerup',e=>{if(!rs)return;const dx=e.clientX-rs.x;rs=null;if(e.target.closest('.rit'))return;if(dx>20||Math.abs(dx)<12)ringClose()});
+ addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.classList.contains('ringOpen')){e.preventDefault();e.stopPropagation();ringClose()}},true);
+ $('flask').addEventListener('click',e=>{e.stopPropagation();if(!ex||!ex.quickFlask)return;unlockAudio();const r=ex.quickFlask();hudKey='';
+  toast(r>0?'Dew Flask: +'+r+' HP':r===0?'Your lead is already at full HP':r===-1?'No Dew Flasks left. Field stations sell them.':'Not right now');if(r>0)haptic()});
+ $('topStrip').addEventListener('click',e=>{e.stopPropagation();$('topStrip').classList.toggle('full')});
+})();
+// Hand-drawn dialogue portraits: portraits/<first name>.webp, shown when that character speaks.
+const PORTRAITS=new Set(['una']);
+let porKey='';
+function updatePortrait(h){
+ const el=$('portrait');let key='';
+ if(h.mode===4&&ex.dlgInfo&&gameRect){const v=new Int32Array(mem.buffer,ex.dlgInfo(),6);
+  const who=(cstr(v[5]).match(/^[A-Za-z]+/)||[''])[0].toLowerCase();
+  if(v[4]&&PORTRAITS.has(who)){const c=canvas.getBoundingClientRect(),k=c.width/416;
+   const x=v[0],y=v[1],w=v[2];key=who+':'+[x,y,w,Math.round(c.left),Math.round(c.top),Math.round(c.width)].join(',');
+   if(key!==porKey){const img=el.querySelector('img');if(!img.src.endsWith('portraits/'+who+'.webp'))img.src='portraits/'+who+'.webp';
+    Object.assign(el.style,{left:(c.left+(x+w-56)*k)+'px',top:(c.top+(y-14)*k)+'px',width:(52*k)+'px',height:(82*k)+'px'});}}}
+ if(key!==porKey){porKey=key;el.classList.toggle('on',!!key)}
+}
 }
 addEventListener('resize',()=>requestAnimationFrame(placeBattleBack));
 

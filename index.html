@@ -247,6 +247,59 @@ body.portrait .bmeta{flex-wrap:wrap;row-gap:2px}
 .stchip{color:#fff;font-size:.78em;padding:0 4px;line-height:1.35;display:inline-block}
 #bMenu .opt.mv .sub{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;font-size:.74em!important;line-height:1.15!important;padding-right:30px}
 #bMenu .opt.mv{padding-top:3px;padding-bottom:3px}
+
+/* ===== Cozy field UI: top strip, team dock, edge ring, dialogue portraits ===== */
+:root{--czCard:#f7f0de;--czCard2:#efe5cc;--czLine:#cdb98f;--czInk:#3d3626;--czSoft:#7a6f55;--czGreen:#4e6b3a;--czSage:#8fa86a;--czLeaf:#6e8c4a;--czCoral:#d9735a;--czSerif:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,ui-serif,serif}
+#hud #topStrip,#hud #topStrip *,#hud #dock,#hud #dock *,#ring,#ring *{font-family:var(--czSerif)!important;-webkit-font-smoothing:antialiased;letter-spacing:0!important}
+#hud #topStrip{position:absolute;left:50%;transform:translateX(-50%);top:var(--stripT,calc(var(--st,0px) + 6px));display:flex;align-items:center;gap:8px;max-width:min(92vw,720px);padding:5px 14px 5px 10px;border-radius:999px;background:var(--czCard);border:1.5px solid var(--czLine);box-shadow:0 2px 8px rgba(50,40,20,.28);color:var(--czInk);font-size:13.5px!important;white-space:nowrap;pointer-events:auto;cursor:pointer}
+#hud #topStrip *{font-size:13.5px!important}
+#hud #topStrip .leaf{width:15px;height:15px;flex:none}
+#hud #topStrip .sep{width:1px;height:16px;background:var(--czLine);flex:none}
+#hud #zone{color:var(--czGreen);font-weight:700!important}
+#hud #clock,#hud #purse,#hud #goal{position:static;background:none;border:0;box-shadow:none;padding:0;border-radius:0;max-width:none;display:flex;align-items:center;gap:5px;color:var(--czInk);backdrop-filter:none;-webkit-backdrop-filter:none}
+#hud #goal{display:block;flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#hud #zone,#hud #clock,#hud #purse,#hud #topStrip .leaf,#hud #topStrip .sep{flex:none}
+#hud #task{text-wrap:nowrap;white-space:nowrap}#hud #topStrip.full #task{text-wrap:wrap;white-space:normal}
+body.portrait #hud #topStrip{flex-wrap:wrap;justify-content:center;row-gap:2px;border-radius:16px;width:max-content;max-width:calc(100vw - 24px)}
+body.portrait #hud #topStrip>.sep:last-of-type{display:none}
+body.portrait #hud #goal{flex-basis:100%;text-align:center}
+#hud #goal b{color:var(--czCoral)}
+#hud #task{color:var(--czInk)}
+#hud #topStrip.full{white-space:normal;border-radius:16px}#hud #topStrip.full #goal{white-space:normal}
+#hud #dock{position:absolute;left:50%;transform:translateX(-50%);bottom:var(--dockB,calc(var(--sb,0px) + 30px));display:none;align-items:center;gap:8px;padding:6px 10px;border-radius:20px;background:var(--czCard);border:1.5px solid var(--czLine);box-shadow:0 2px 8px rgba(50,40,20,.28);pointer-events:auto}
+body.field #hud #dock{display:flex}
+#hud #dock .sep{width:1px;height:34px;background:var(--czLine)}
+#hud #dock #party{position:static;background:none;border:0;box-shadow:none;padding:0;gap:6px;border-radius:0}
+#hud #dock #party .slot{min-width:0;width:40px!important;height:40px;border-radius:50%;background:var(--czCard2);border:1.5px solid var(--czLine);justify-content:center;position:relative;gap:0}
+#hud #dock #party .slot.empty{display:none}
+#hud #dock #party .slot img{width:32px;height:32px;filter:none}
+#hud #dock #party .slot.lead{background:#fff8ea;box-shadow:0 0 0 2.5px var(--czLeaf)}
+#hud #dock #party .slot.out img{filter:grayscale(1) opacity(.55)}
+#hud #dock #party .slot i{position:absolute;left:7px;right:7px;bottom:-5px;width:auto;height:4px;border-radius:3px;background:#ddd1b2;box-shadow:none}
+#hud #dock #party .slot i b{border-radius:3px}
+#hud #dock #party .tbar{display:none}
+#hud #flask{position:relative;width:42px;height:42px;border-radius:12px;border:1.5px solid var(--czGreen);background:var(--czLeaf);color:#fbf6e8;display:grid;place-items:center;padding:0;cursor:pointer}
+#hud #flask svg{width:24px;height:24px}
+#hud #flask em{position:absolute;right:-7px;top:-7px;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:var(--czCoral);color:#fff;font-style:normal;font-size:11px!important;line-height:18px;border:1.5px solid #fbf6e8;box-sizing:border-box}
+#hud #flask.none{background:#b9b29c;border-color:#9a917a}
+body.field #menuBtn{display:none}
+#edgeTab{position:fixed;right:0;top:var(--tabY,33%);transform:translateY(-50%);width:26px;height:74px;border-radius:74px 0 0 74px/37px 0 0 37px;background:var(--czCard);border:1.5px solid var(--czLine);border-right:0;box-shadow:-2px 2px 8px rgba(50,40,20,.3);color:var(--czGreen);display:none;align-items:center;justify-content:flex-start;padding-left:5px;box-sizing:border-box;z-index:40;cursor:pointer;touch-action:none;transition:right .25s}
+#edgeTab svg{width:12px;height:20px;animation:tabNudge 2.4s ease-in-out infinite}
+@keyframes tabNudge{0%,70%,100%{transform:translateX(0)}80%{transform:translateX(-3px)}90%{transform:translateX(0)}}
+body.field #edgeTab{display:flex}
+body.ringOpen #edgeTab{right:-30px}
+#ring{position:fixed;inset:0;z-index:45;display:none;background:rgba(30,26,16,.0);transition:background .25s}
+body.ringOpen #ring{display:block;background:rgba(30,26,16,.32)}
+#ringArc{position:absolute;right:0;border-radius:50%;transform:translate(50%,-50%) scale(.3);opacity:0;transition:transform .3s cubic-bezier(.3,1.25,.5,1),opacity .2s;background:radial-gradient(circle,rgba(247,240,222,.0) 0 38%,rgba(247,240,222,.93) 39% 99%,transparent 100%);box-shadow:0 0 0 1.5px var(--czLine)}
+body.ringOpen #ringArc.on{transform:translate(50%,-50%) scale(1);opacity:1}
+#ring .rit{position:absolute;width:62px;height:62px;margin:-31px 0 0 -31px;border-radius:16px;background:var(--czCard);border:1.5px solid var(--czLine);box-shadow:0 2px 6px rgba(50,40,20,.3);color:var(--czInk);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11.5px;cursor:pointer;opacity:0;transform:scale(.4);transition:transform .3s cubic-bezier(.3,1.4,.5,1),opacity .2s;-webkit-tap-highlight-color:transparent}
+#ring .rit svg{width:26px;height:26px;color:var(--czGreen)}
+#ring .rit:active{background:#fff8ea;transform:scale(.95)!important}
+body.ringOpen #ring .rit.on{opacity:1;transform:scale(1)}
+#portrait{position:fixed;display:none;z-index:6;pointer-events:none;border-radius:10px;border:2px solid var(--czGreen);background:linear-gradient(#f4dcae,#e9bf86);box-shadow:0 3px 10px rgba(40,30,15,.35);overflow:hidden}
+#portrait img{position:absolute;left:50%;top:-4%;width:205%;transform:translateX(-50%)}
+#portrait.on{display:block;animation:porIn .22s ease-out}
+@keyframes porIn{from{opacity:0;transform:translateY(6px)}}
 </style>
 </head>
 <body class="landscape">
@@ -261,12 +314,12 @@ body.portrait .bmeta{flex-wrap:wrap;row-gap:2px}
  <canvas id="amb" width="52" height="24" aria-hidden="true"></canvas>
  <div id="screenBox"><canvas id="screen" width="416" height="192" aria-label="Game screen"></canvas></div>
  <div id="hud" aria-live="polite">
-  <div id="party"></div>
-  <div id="goal"><div id="zone"></div><div id="task"></div></div>
-  <div id="clock"><i></i><span id="clockT"></span></div>
-  <div id="purse"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="#f0be46" stroke="#a86f1c" stroke-width="1.5"/><path d="M8 4.5v7M6 6.2h3a1.2 1.2 0 0 1 0 2.4H7a1.2 1.2 0 0 0 0 2.4h3" stroke="#a86f1c" stroke-width="1.2" fill="none"/></svg><span id="coins">0</span></div>
+  <div id="topStrip"><svg class="leaf" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13C3 7 7 3 13 3c0 6-4 10-10 10z" fill="#6e8c4a"/><path d="M3 13 10 6" stroke="#f7f0de" stroke-width="1.2"/></svg><span id="zone"></span><i class="sep"></i><div id="clock"><i></i><span id="clockT"></span></div><i class="sep"></i><div id="purse"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="#f0be46" stroke="#a86f1c" stroke-width="1.5"/><path d="M8 4.5v7M6 6.2h3a1.2 1.2 0 0 1 0 2.4H7a1.2 1.2 0 0 0 0 2.4h3" stroke="#a86f1c" stroke-width="1.2" fill="none"/></svg><span id="coins">0</span></div><i class="sep"></i><span id="goal"><b>&#9656;</b> <span id="task"></span></span></div>
+  <div id="dock"><div id="party"></div><i class="sep"></i><button id="flask" aria-label="Use a Dew Flask"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6M10 3v5l-4.5 9.5A2 2 0 0 0 7.3 20h9.4a2 2 0 0 0 1.8-2.5L14 8V3"/><path d="M7.5 14h9"/></svg><em id="flaskN">0</em></button></div>
  </div>
-
+ <div id="edgeTab" aria-label="Open the field menu" role="button"><svg viewBox="0 0 12 20"><path d="M8 5 4 10l4 5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+ <div id="ring" aria-hidden="true"><div id="ringArc"></div></div>
+ <div id="portrait" aria-hidden="true"><img alt=""></div>
  <div id="battle">
   <div class="bcard" id="bYou"><div class="bhead"><span class="btag">YOU</span><span class="bname" id="yName"></span><span class="blv" id="yLv"></span></div><div class="bhp"><b id="yBar"></b></div><div class="bmeta"><span class="bl"><i class="sex" id="ySex"></i><span class="btypes" id="yType"></span><span id="ySt"></span></span><span id="yHp" style="margin-left:auto"></span><span class="pips" id="yChg" title="Charge"></span></div><div class="bxp"><b id="yXp"></b></div></div>
   <div class="bcard" id="bFoe"><div class="bhead"><span class="btag" id="fTag">WILD</span><span class="bname" id="fName"></span><span class="blv" id="fLv"></span></div><div class="bhp"><b id="fBar"></b></div><div class="bmeta"><span class="next" id="fNext"></span><span class="pips" id="fTeam"></span><span class="bl" style="margin-right:auto"><i class="sex" id="fSex"></i><span class="btypes" id="fType"></span><span id="fSt"></span></span></div></div>
