@@ -10,6 +10,7 @@ if(!('ontouchstart' in window)&&matchMedia('(pointer:fine)').matches)prefs.hideT
 try{Object.assign(prefs,JSON.parse(store.get(PREF_KEY)||'{}'))}catch(e){}
 const volGain=()=>.85*Math.pow((prefs.volume??100)/100,2);
 const savePrefs=()=>store.set(PREF_KEY,JSON.stringify(prefs));
+document.documentElement.dataset.theme=prefs.uiTheme||'meadow';
 if(prefs.v!==2){if(prefs.opacity===55)prefs.opacity=70;prefs.v=2}   // the old default was 55
 // Graphics switches (Settings > Graphics). The page's shader reads window.asterraGfx; the game gets the bits it draws itself.
 const GFX_KEYS=['weather','lightning','ambient','atmos','daylight','bloom','tint','vignette','dof','arrow','banner'];
@@ -120,7 +121,7 @@ function placeCozy(){
  }else{r.setProperty('--stripT',(st+6)+'px');r.setProperty('--dockB',(sb+30)+'px');r.setProperty('--tabY','33%');}
 }
 function updateHud(){
- const h=readHud();if(!h)return;lastHud=h;updatePortrait(h);
+ const h=readHud();if(!h)return;lastHud=h;updatePortrait(h);updateTitle(h);
  if(ex.setTouchUI)ex.setTouchUI(prefs.touchMenus?1:0);
  if(ex.setGfx)ex.setGfx(gfxBits());if(ex.setArrowColor)ex.setArrowColor(parseInt((prefs.arrowColor||'#ffd65c').slice(1),16));
  {const on=touchMenuOn();if(on!==document.body.classList.contains('touchmenu')){document.body.classList.toggle('touchmenu',on);requestAnimationFrame(placeBattleBack)}}
@@ -349,7 +350,7 @@ function gestureEnd(g,x,y,t){
  const c=$('screen').getBoundingClientRect();if(!ex||x<c.left||x>c.right||y<c.top||y>c.bottom)return;
  if(ex.tap(Math.floor((x-c.left)/c.width*416),Math.floor((y-c.top)/c.height*192)))haptic();
 }
-addEventListener('pointerdown',e=>{if(e.button>0||!document.body.classList.contains('touchmenu')||e.target.closest('#menu,#menuBtn,#backBtn,#bBack,#bMenu,#party,#bDbl .pick,#dock,#topStrip,#edgeTab,#ring'))return;
+addEventListener('pointerdown',e=>{if(e.button>0||!document.body.classList.contains('touchmenu')||e.target.closest('#menu,#menuBtn,#backBtn,#bBack,#bMenu,#party,#bDbl .pick,#dock,#topStrip,#edgeTab,#ring,#titleUI'))return;
  unlockAudio();gest.set(e.pointerId,{x:e.clientX,y:e.clientY,n:0,axis:'',hist:[[e.timeStamp,e.clientY]],slot:lastHud&&lastHud.mode===21?partySlotAt(e.clientX,e.clientY):-1,over:-1,drag:false})},{passive:true});
 addEventListener('pointermove',e=>{const g=gest.get(e.pointerId);if(g)gestureMove(g,e.clientX,e.clientY,e.timeStamp)},{passive:true});
 const pad=$('pad');
@@ -538,7 +539,7 @@ addEventListener('wheel',e=>{if(!running||!lastHud||!MENU_MODES.has(lastHud.mode
 let wheelAcc=0;
 // Number keys pick battle options (1 = first button).
 addEventListener('keydown',e=>{if(!running||!ex||!lastHud||lastHud.mode!==8||!/^Digit[1-6]$/.test(e.code)||$('menu').classList.contains('open'))return;const el=document.querySelector('#bMenu .opt[data-i="'+(+e.code.slice(5)-1)+'"]');if(el){e.preventDefault();unlockAudio();ex.battleTap(+el.dataset.i)}});
-addEventListener('mousedown',e=>{if(!running||!ex||!lastHud||e.target.closest('#menu,#menuBtn,#bMenu,#bBack,#party,button,input,label,#dock,#topStrip,#edgeTab,#ring'))return;
+addEventListener('mousedown',e=>{if(!running||!ex||!lastHud||e.target.closest('#menu,#menuBtn,#bMenu,#bBack,#party,button,input,label,#dock,#topStrip,#edgeTab,#ring,#titleUI'))return;
  const m=lastHud.mode;
  if(e.button===2){unlockAudio();latched|=FIELDISH.has(m)&&lastHud.view?BIT.START:BIT.B;return}
  if(e.button===0&&FIELDISH.has(m)&&!document.body.classList.contains('touchmenu')&&screenXY(e)){unlockAudio();latched|=BIT.A}
@@ -660,10 +661,19 @@ settings:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3
   document.body.classList.add('ringOpen');ring.setAttribute('aria-hidden','false');
   requestAnimationFrame(()=>{arc.classList.add('on');ring.querySelectorAll('.rit').forEach(d=>d.classList.add('on'))});haptic()};
  window.ringClose=()=>{document.body.classList.remove('ringOpen');arc.classList.remove('on');ring.querySelectorAll('.rit').forEach(d=>d.classList.remove('on'));ring.setAttribute('aria-hidden','true')};
- let sw=null;
- tab.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();sw={x:e.clientX,id:e.pointerId,done:false};tab.setPointerCapture(e.pointerId)});
- tab.addEventListener('pointermove',e=>{if(sw&&!sw.done&&e.clientX-sw.x<-14){sw.done=true;ringOpen()}});
- tab.addEventListener('pointerup',e=>{if(sw&&!sw.done){document.body.classList.contains('ringOpen')?ringClose():ringOpen()}sw=null});
+ // Hold the tab and drag onto an option; let go on it to pick it, anywhere else to hide the ring.
+ // A quick tap leaves the ring open for tapping instead.
+ let hold=null;const hotAt=(x,y)=>{const el=document.elementFromPoint(x,y);return el&&el.closest?el.closest('#ring .rit'):null};
+ const setHot=el=>ring.querySelectorAll('.rit').forEach(d=>d.classList.toggle('hot',d===el));
+ tab.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();
+  if(document.body.classList.contains('ringOpen')){ringClose();hold=null;return}
+  hold={x:e.clientX,y:e.clientY,t:performance.now(),moved:false,hot:null};tab.setPointerCapture(e.pointerId);ringOpen()});
+ tab.addEventListener('pointermove',e=>{if(!hold)return;if(Math.hypot(e.clientX-hold.x,e.clientY-hold.y)>10)hold.moved=true;
+  const h=hotAt(e.clientX,e.clientY);if(h!==hold.hot){hold.hot=h;setHot(h);if(h)haptic()}});
+ const release=e=>{if(!hold)return;const h=hold;hold=null;setHot(null);
+  if(h.hot&&e.type==='pointerup'){h.hot.click();return}
+  if(h.moved||performance.now()-h.t>450)ringClose()};
+ tab.addEventListener('pointerup',release);tab.addEventListener('pointercancel',release);
  let rs=null;
  ring.addEventListener('pointerdown',e=>{rs={x:e.clientX,y:e.clientY}});
  ring.addEventListener('pointerup',e=>{if(!rs)return;const dx=e.clientX-rs.x;rs=null;if(e.target.closest('.rit'))return;if(dx>20||Math.abs(dx)<12)ringClose()});
@@ -672,13 +682,33 @@ settings:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3
   toast(r>0?'Dew Flask: +'+r+' HP':r===0?'Your lead is already at full HP':r===-1?'No Dew Flasks left. Field stations sell them.':'Not right now');if(r>0)haptic()});
  $('topStrip').addEventListener('click',e=>{e.stopPropagation();$('topStrip').classList.toggle('full')});
 })();
+// UI themes
+function syncTheme(){const t=prefs.uiTheme||'meadow';document.documentElement.dataset.theme=t;document.querySelectorAll('#themeSw button').forEach(b=>b.classList.toggle('on',b.dataset.t===t))}
+document.querySelectorAll('#themeSw button').forEach(b=>b.addEventListener('click',e=>{e.preventDefault();prefs.uiTheme=b.dataset.t;savePrefs();syncTheme()}));syncTheme();
+// Title menu drawn by the page in the cozy style; the game keeps the scenery behind it.
+const TICON={play:'<path d="M8 5v14l11-7z"/>',spark:'<path d="M12 3v6M12 15v6M3 12h6M15 12h6"/>',gear:RICON.settings,book:'<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/>'};
+const tsvg=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${TICON[k]}</svg>`;
+let titleKey2='',titleSet=false;
+function updateTitle(h){
+ if(!ex.titleState)return;if(!titleSet){titleSet=true;ex.setTitleHtml(1)}
+ const st=h.mode===0?ex.titleState():0,on=!!(st&1);document.body.classList.toggle('titleui',on);if(!on){titleKey2='';return}
+ const save=!!(st&2),panel=(st>>2)&3,cur=st>>4,info=cstr(ex.titleInfo()),key=[st,info].join('|');if(key===titleKey2)return;titleKey2=key;
+ const B=$('tBody');let html='';
+ if(panel===1)html='<p>The Weather Bell rings by itself every hour. The orchards never fruit, the coast has lost its tide, and Lio has stopped answering the radio.</p><button data-p="0" class="sel">Back</button>';
+ else if(panel===2)html='<p>Start a new expedition? Your current save stays until you choose a new starter, so you can still back out by reloading before then.</p><div class="row"><button data-p="0" class="sel">Start over</button><button data-p="1">Keep save</button></div>';
+ else{const items=save?[['Continue','play'],['New game','spark'],['Settings','gear'],['About Asterra','book']]:[['Begin expedition','play'],['Settings','gear'],['About Asterra','book']];
+  html=items.map(([t,ic],i)=>`<button data-i="${i}" class="${i===cur?'sel':''}">${tsvg(ic)}${t}</button>`).join('')+(save&&info?`<div class="info">${esc(info)}</div>`:'');}
+ B.innerHTML=html;
+ B.querySelectorAll('button').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();unlockAudio();haptic();ex.titlePick(b.dataset.p!=null?+b.dataset.p:+b.dataset.i);titleKey2='';hudKey=''}));
+}
 // Hand-drawn dialogue portraits: portraits/<first name>.webp, shown when that character speaks.
-const PORTRAITS=new Set(['una']);
+const PORTRAITS=new Set(['una','lio','hollis','pell','noor','kes','marrow','corran','cellwright','fenwick','tam','perrin','moss','iven','neri','vale','fen','sela','bram','orrin','juniper','taro','marisol','quill','brisk','wick','halvard','ignatia','sable']);
+const PALIAS={hale:'marrow',vey:'corran',grey:'cellwright'};
 let porKey='';
 function updatePortrait(h){
  const el=$('portrait');let key='';
  if(h.mode===4&&ex.dlgInfo&&gameRect){const v=new Int32Array(mem.buffer,ex.dlgInfo(),6);
-  const who=(cstr(v[5]).match(/^[A-Za-z]+/)||[''])[0].toLowerCase();
+  let who=(cstr(v[5]).match(/^[A-Za-z]+/)||[''])[0].toLowerCase();who=PALIAS[who]||who;
   if(v[4]&&PORTRAITS.has(who)){const c=canvas.getBoundingClientRect(),k=c.width/416;
    const x=v[0],y=v[1],w=v[2];key=who+':'+[x,y,w,Math.round(c.left),Math.round(c.top),Math.round(c.width)].join(',');
    if(key!==porKey){const img=el.querySelector('img');if(!img.src.endsWith('portraits/'+who+'.webp'))img.src='portraits/'+who+'.webp';

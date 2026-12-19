@@ -300,12 +300,54 @@ body.ringOpen #ring .rit.on{opacity:1;transform:scale(1)}
 #portrait img{position:absolute;left:50%;top:-4%;width:205%;transform:translateX(-50%)}
 #portrait.on{display:block;animation:porIn .22s ease-out}
 @keyframes porIn{from{opacity:0;transform:translateY(6px)}}
+
+/* themes for the cozy UI */
+html[data-theme=dusk]{--czCard:#f2eaf4;--czCard2:#e4d8ea;--czLine:#bba5c6;--czInk:#3a2d45;--czSoft:#77658a;--czGreen:#6a4c8c;--czSage:#a58cc4;--czLeaf:#8466a8;--czCoral:#e0809a;--czBg1:#4a3d63;--czBg2:#2a2238}
+html[data-theme=seaglass]{--czCard:#eef6f2;--czCard2:#dcebe5;--czLine:#a8c9bf;--czInk:#24413c;--czSoft:#5d7c75;--czGreen:#2f7f7a;--czSage:#7fb8ad;--czLeaf:#4a9a90;--czCoral:#e08a5f;--czBg1:#bfdcd3;--czBg2:#7fb3a8}
+html[data-theme=ember]{--czCard:#f8ece2;--czCard2:#f0dccb;--czLine:#d2a98b;--czInk:#45281f;--czSoft:#8a5f4c;--czGreen:#8c3a3a;--czSage:#d9822b;--czLeaf:#b2552f;--czCoral:#e0a040;--czBg1:#f0cfa8;--czBg2:#c98a5a}
+:root{--czBg1:#e3ebcc;--czBg2:#a9c08a}
+.themes{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.themes button{font:inherit;font-size:12px;padding:5px 10px;border-radius:999px;border:1.5px solid var(--czLine);cursor:pointer;color:#fff}
+.themes button[data-t=meadow]{background:#6e8c4a}.themes button[data-t=dusk]{background:#8466a8}.themes button[data-t=seaglass]{background:#4a9a90}.themes button[data-t=ember]{background:#b2552f}
+.themes button.on{box-shadow:0 0 0 2.5px var(--czCard),0 0 0 4.5px var(--czInk)}
+/* loader */
+#loader{background:radial-gradient(ellipse at 50% 120%,var(--czBg2) 0%,var(--czBg1) 70%)!important;gap:8px!important}
+#loader .lleaf{width:30px;height:30px;color:var(--czLeaf)}
+#loader h1{font-family:var(--czSerif);font-size:52px!important;letter-spacing:.02em!important;color:var(--czInk)!important;text-shadow:0 2px 0 rgba(255,255,255,.5)!important;font-weight:700}
+#loader .sub{font-family:var(--czSerif);font-style:italic;font-size:15px!important;letter-spacing:.08em!important;color:var(--czSoft)!important;margin-bottom:10px}
+#loader #bar{background:rgba(255,255,255,.5)!important;border:1px solid var(--czLine)}
+#loader #bar i{background:var(--czLeaf)!important}
+#loader #loadText{font-family:var(--czSerif);color:var(--czSoft)!important}
+#loader #tapStart{font-family:var(--czSerif);background:var(--czGreen)!important;color:var(--czCard)!important;border-radius:999px!important;padding:0 30px!important;font-size:17px!important;box-shadow:0 3px 0 rgba(0,0,0,.18)}
+/* title menu */
+#titleUI{position:fixed;inset:0;display:none;align-items:center;justify-content:center;z-index:7;pointer-events:none}
+body.titleui #titleUI{display:flex}
+#titleUI .tcard{pointer-events:auto;width:min(340px,86vw);padding:16px 22px 18px;border-radius:22px;background:color-mix(in srgb,var(--czCard) 92%,transparent);border:1.5px solid var(--czLine);box-shadow:0 8px 30px rgba(40,30,15,.35);text-align:center;font-family:var(--czSerif);color:var(--czInk);animation:porIn .3s ease-out}
+#titleUI .tleaf{width:22px;height:22px;color:var(--czLeaf)}
+#titleUI h1{margin:0;font-size:40px;line-height:1.05;font-weight:700;letter-spacing:.01em}
+#titleUI .tsub{font-style:italic;color:var(--czSoft);font-size:14px;margin:2px 0 12px;letter-spacing:.06em}
+#tBody{display:flex;flex-direction:column;gap:7px}
+#tBody button{font:inherit;font-size:16px;display:flex;align-items:center;gap:10px;justify-content:center;min-height:42px;border-radius:14px;border:1.5px solid var(--czLine);background:var(--czCard2);color:var(--czInk);cursor:pointer;-webkit-tap-highlight-color:transparent}
+#tBody button svg{width:18px;height:18px;color:var(--czGreen)}
+#tBody button.sel{background:var(--czGreen);border-color:var(--czGreen);color:var(--czCard)}#tBody button.sel svg{color:var(--czCard)}
+#tBody .info{font-size:12.5px;color:var(--czSoft);margin-top:2px}
+#tBody p{margin:0 0 4px;font-size:14.5px;line-height:1.4;text-align:left}
+#tBody .row{display:flex;gap:8px}#tBody .row button{flex:1}
+body.landscape #titleUI .tcard{padding:10px 20px 12px}body.landscape #titleUI h1{font-size:34px}body.landscape #titleUI .tsub{margin-bottom:8px}body.landscape #tBody button{min-height:36px}
+/* settings sheet in the cozy colours */
+.sheet{--shell:var(--czCard);--ink:var(--czInk);--line:var(--czLine);--sub:var(--czSoft);--accent:var(--czGreen);--moss:var(--czGreen);background:rgba(40,32,18,.45)!important}
+.sheet .card{color:var(--czInk);font-family:var(--czSerif)}
+.sheet .card h2{font-family:var(--czSerif)}
+/* ring: item under the finger while dragging */
+#ring .rit.hot{background:var(--czGreen);color:var(--czCard);transform:scale(1.12)!important}#ring .rit.hot svg{color:var(--czCard)}
+#topStrip .leaf path:first-child{fill:var(--czLeaf)}
 </style>
 </head>
 <body class="landscape">
 <div id="loader">
- <h1>ASTERRA</h1>
- <div class="sub">THE BORROWED SKY</div>
+ <svg class="lleaf" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13C3 7 7 3 13 3c0 6-4 10-10 10z" fill="currentColor"/><path d="M3 13 10 6" stroke="var(--czCard)" stroke-width="1.2"/></svg>
+ <h1>Asterra</h1>
+ <div class="sub">The Borrowed Sky</div>
  <div id="bar"><i></i></div>
  <div id="loadText">Loading the habitats</div>
  <button class="ui main" id="tapStart">Tap to play</button>
@@ -320,6 +362,7 @@ body.ringOpen #ring .rit.on{opacity:1;transform:scale(1)}
  <div id="edgeTab" aria-label="Open the field menu" role="button"><svg viewBox="0 0 12 20"><path d="M8 5 4 10l4 5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
  <div id="ring" aria-hidden="true"><div id="ringArc"></div></div>
  <div id="portrait" aria-hidden="true"><img alt=""></div>
+ <div id="titleUI"><div class="tcard"><svg class="tleaf" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13C3 7 7 3 13 3c0 6-4 10-10 10z" fill="currentColor"/><path d="M3 13 10 6" stroke="var(--czCard)" stroke-width="1.2"/></svg><h1>Asterra</h1><div class="tsub">The Borrowed Sky</div><div id="tBody"></div></div></div>
  <div id="battle">
   <div class="bcard" id="bYou"><div class="bhead"><span class="btag">YOU</span><span class="bname" id="yName"></span><span class="blv" id="yLv"></span></div><div class="bhp"><b id="yBar"></b></div><div class="bmeta"><span class="bl"><i class="sex" id="ySex"></i><span class="btypes" id="yType"></span><span id="ySt"></span></span><span id="yHp" style="margin-left:auto"></span><span class="pips" id="yChg" title="Charge"></span></div><div class="bxp"><b id="yXp"></b></div></div>
   <div class="bcard" id="bFoe"><div class="bhead"><span class="btag" id="fTag">WILD</span><span class="bname" id="fName"></span><span class="blv" id="fLv"></span></div><div class="bhp"><b id="fBar"></b></div><div class="bmeta"><span class="next" id="fNext"></span><span class="pips" id="fTeam"></span><span class="bl" style="margin-right:auto"><i class="sex" id="fSex"></i><span class="btypes" id="fType"></span><span id="fSt"></span></span></div></div>
@@ -357,6 +400,7 @@ body.ringOpen #ring .rit.on{opacity:1;transform:scale(1)}
    <label class="opt">Volume <span class="rng"><input type="range" id="volume" min="0" max="100" step="5" value="100"><b id="volumeVal">100%</b></span></label>
    <label class="opt"><span>Guiding arrow<span class="small d">A small arrow around your character that points to your next objective</span></span><input type="checkbox" data-gfx="arrow"></label>
    <label class="opt"><span>Arrow colour</span><span class="swatches" id="arrowSw"><button data-c="#ffd65c" style="background:#ffd65c" aria-label="Gold"></button><button data-c="#ffffff" style="background:#ffffff" aria-label="White"></button><button data-c="#5ce1ff" style="background:#5ce1ff" aria-label="Cyan"></button><button data-c="#8cff6a" style="background:#8cff6a" aria-label="Lime"></button><button data-c="#ff7ab8" style="background:#ff7ab8" aria-label="Pink"></button><button data-c="#ff5a4e" style="background:#ff5a4e" aria-label="Red"></button><button data-c="#b48cff" style="background:#b48cff" aria-label="Purple"></button><input type="color" id="arrowPick" value="#ffd65c" aria-label="Custom colour"></span></label>
+   <label class="opt"><span>UI theme<span class="small d">Colours for the menus, ring, dock and title</span></span><span class="themes" id="themeSw"><button data-t="meadow">Meadow</button><button data-t="dusk">Dusk</button><button data-t="seaglass">Sea glass</button><button data-t="ember">Ember</button></span></label>
    <label class="opt"><span>Area name banner<span class="small d">The name card when you enter a new area</span></span><input type="checkbox" data-gfx="banner"></label>
    <label class="opt">Vibrate on press (Android) <input type="checkbox" id="haptic" checked></label>
    <p class="small">Text speed, encounter rate, zoom and colour theme are under Settings in the in-game menu.</p>
