@@ -107,16 +107,17 @@ function drawCozyUI(){
  if(!cozyFont)cozyFont=(getComputedStyle(document.documentElement).getPropertyValue('--czSerif')||'').trim()||'Georgia, "Iowan Old Style", "Palatino Linotype", serif';
  const sx=canvas.width/416,sy=canvas.height/192,dv=new DataView(mem.buffer,ex.uiList(),n*20),px=img&&img.data;
  const sample=(x,y)=>{x=Math.max(0,Math.min(415,x|0));y=Math.max(0,Math.min(191,y|0));const o=(y*416+x)*4;return px?`rgb(${px[o]},${px[o+1]},${px[o+2]})`:'#000'};
+ const chunky=document.documentElement.dataset.theme==='hearth';
  ctx.save();ctx.textBaseline='alphabetic';
  for(let i=0;i<n;i++){const o=i*20,k=dv.getInt16(o,true),x=dv.getInt16(o+2,true),y=dv.getInt16(o+4,true),w=dv.getInt16(o+6,true),h=dv.getInt16(o+8,true),fl=dv.getInt16(o+10,true),col=dv.getUint16(o+12,true),aux=dv.getUint16(o+14,true),tp=dv.getUint32(o+16,true);
-  if(k===5){ // panel: soften the corners, a fine edge and a soft drop below
-   const X=x*sx,Y=y*sy,W=w*sx,H=h*sy,r=Math.min(6*sy,H/2,W/2),outside=x>3?sample(x-3,y+(h>>1)):sample(x+w+3,y+(h>>1));
+  if(k===5){ // panel: soften the corners, a fine edge and a soft drop below (Hearth: squarer, with a solid lip)
+   const X=x*sx,Y=y*sy,W=w*sx,H=h*sy,r=Math.min((chunky?3:6)*sy,H/2,W/2),outside=x>3?sample(x-3,y+(h>>1)):sample(x+w+3,y+(h>>1));
    ctx.beginPath();ctx.rect(X-1,Y-1,W+2,H+2);ctx.roundRect(X,Y,W,H,r);ctx.fillStyle=outside;ctx.fill('evenodd');
-   ctx.beginPath();ctx.roundRect(X,Y+1.5*sy,W,H,r);ctx.roundRect(X,Y,W,H,r);ctx.fillStyle='rgba(60,40,20,.10)';ctx.fill('evenodd');
+   ctx.beginPath();ctx.roundRect(X,Y+(chunky?2.2:1.5)*sy,W,H,r);ctx.roundRect(X,Y,W,H,r);ctx.fillStyle=chunky?'rgba(70,55,40,.22)':'rgba(60,40,20,.10)';ctx.fill('evenodd');
    ctx.beginPath();ctx.roundRect(X+.5,Y+.5,W-1,H-1,r);if(fl&0x100){ctx.strokeStyle=c555(aux);ctx.lineWidth=2*sy;}else{ctx.strokeStyle=mix555(aux,col,.45);ctx.lineWidth=Math.max(1,.6*sy);}ctx.stroke();
   }else if(k===6){ // button pill
-   const X=x*sx,Y=y*sy,W=w*sx,H=h*sy,r=H/2,prim=fl&1,off=fl&2;
-   ctx.beginPath();ctx.roundRect(X,Y+1*sy,W,H,r);ctx.fillStyle='rgba(60,40,20,.12)';ctx.fill();
+   const X=x*sx,Y=y*sy,W=w*sx,H=h*sy,r=chunky?3*sy:H/2,prim=fl&1,off=fl&2;
+   ctx.beginPath();ctx.roundRect(X,Y+(chunky?2.2:1)*sy,W,H,r);ctx.fillStyle=chunky?(prim?'#ad2a2c':'rgba(70,55,40,.3)'):'rgba(60,40,20,.12)';ctx.fill();
    ctx.beginPath();ctx.roundRect(X,Y,W,H,r);ctx.fillStyle=c555(col);ctx.globalAlpha=off?.6:1;ctx.fill();
    if(!prim){ctx.strokeStyle=mix555(aux,col,.4);ctx.lineWidth=Math.max(1,.6*sy);ctx.stroke();}ctx.globalAlpha=1;
    const fg=prim?'#fff':mix555(aux,col,off?.55:0);ctx.strokeStyle=fg;ctx.lineWidth=Math.max(1,1.3*sy);ctx.lineCap='round';ctx.lineJoin='round';
@@ -124,7 +125,7 @@ function drawCozyUI(){
    if(fl&8){ctx.beginPath();ctx.moveTo(X+8*sx,Y+H/2-3*sy);ctx.lineTo(X+5*sx,Y+H/2);ctx.lineTo(X+8*sx,Y+H/2+3*sy);ctx.moveTo(X+W-8*sx,Y+H/2-3*sy);ctx.lineTo(X+W-5*sx,Y+H/2);ctx.lineTo(X+W-8*sx,Y+H/2+3*sy);ctx.stroke();}
   }else if(k===3){ // type tag
    const t=cstr(tp),X=x*sx,Y=y*sy,W=w*sx,H=12*sy;
-   ctx.beginPath();ctx.roundRect(X,Y,W,H,H/2);ctx.fillStyle=c555(col);ctx.fill();
+   ctx.beginPath();ctx.roundRect(X,Y,W,H,chunky?2.5*sy:H/2);ctx.fillStyle=c555(col);ctx.fill();
    ctx.font=`600 ${8.6*sy}px ${cozyFont}`;ctx.fillStyle='#fff';ctx.textAlign='center';
    let m=ctx.measureText(t).width;if(m>W-4*sx){ctx.font=`600 ${8.6*sy*(W-4*sx)/m}px ${cozyFont}`;}
    ctx.fillText(t,X+W/2,Y+H*.74);ctx.textAlign='left';
