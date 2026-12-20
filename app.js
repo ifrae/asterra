@@ -112,10 +112,10 @@ function paint(){
  const tv=ex.tint?ex.tint():0,tr=tv&1023,tg=(tv>>10)&1023,tb=(tv>>20)&1023,dim=tv&&!(tr===256&&tg===256&&tb===256)?`brightness(${((tr+tg+tb)/768).toFixed(2)})${tr>tb+40?' sepia(0.35)':''}${tb>tr+40?' hue-rotate(12deg) saturate(0.8)':''}`:'';
  for(let i=0;i<n;i++){const o=i*20,id=dv.getInt16(o,true),x=dv.getInt16(o+2,true),y=dv.getInt16(o+4,true),size=dv.getInt16(o+6,true),
   mirror=dv.getUint8(o+8),shiny=dv.getUint8(o+9),tint=dv.getUint8(o+10),cl=dv.getInt16(o+12,true),cr=dv.getInt16(o+14,true),ct=dv.getInt16(o+16,true),cb=dv.getInt16(o+18,true);
-  const art=artFor(id,shiny,tint);if(!art)continue;
-  ctx.save();if(dim)ctx.filter=dim;ctx.beginPath();ctx.rect(Math.max(0,cl)*sx,Math.max(0,ct)*sy,(Math.min(416,cr)-Math.max(0,cl))*sx,(Math.min(192,cb)-Math.max(0,ct))*sy);ctx.clip();
-  if(mirror){ctx.translate((x+size)*sx,y*sy);ctx.scale(-1,1);ctx.drawImage(art,0,0,size*sx,size*sy)}
-  else ctx.drawImage(art,x*sx,y*sy,size*sx,size*sy);
+  const art=id>=1000?dollArt(id-1000):artFor(id,shiny,tint);if(!art)continue;const hgt=id>=1000?size*1.6:size;
+  ctx.save();if(dim)ctx.filter=dim;if(id>=1000&&size*sx>=57)ctx.imageSmoothingEnabled=false;ctx.beginPath();ctx.rect(Math.max(0,cl)*sx,Math.max(0,ct)*sy,(Math.min(416,cr)-Math.max(0,cl))*sx,(Math.min(192,cb)-Math.max(0,ct))*sy);ctx.clip();
+  if(mirror){ctx.translate((x+size)*sx,y*sy);ctx.scale(-1,1);ctx.drawImage(art,0,0,size*sx,hgt*sy)}
+  else ctx.drawImage(art,x*sx,y*sy,size*sx,hgt*sy);
   ctx.restore();}
  // Anything drawn over a Terra after it (a speech bubble, a particle) goes back on top.
  if(!overImg||overImg.data.buffer!==mem.buffer)overImg=new ImageData(new Uint8ClampedArray(mem.buffer,ex.overlay(),416*192*4),416,192);
@@ -334,6 +334,15 @@ function loadArt(){
 function checkWants(){
  const w=new Uint8Array(mem.buffer,ex.hiWant(),512);
  for(let i=1;i<=ART_MAX;i++)if(w[i]){w[i]=0;wanted.add(i);wantArt(i,true)}
+}
+// High-resolution travellers: the game composes each figure into a 60x96 picture (see dollhi.h).
+const dollCv=[],dollSeen=[];
+function dollArt(e){
+ if(!ex.dollHi)return null;
+ const ver=new Uint32Array(mem.buffer,ex.dollVer(),64)[e];
+ let c=dollCv[e];if(!c){c=dollCv[e]=document.createElement('canvas');c.width=60;c.height=96;dollSeen[e]=-1}
+ if(dollSeen[e]!==ver){dollSeen[e]=ver;c.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(mem.buffer,ex.dollHi()+e*60*96*4,60*96*4).slice(),60,96),0,0)}
+ return c;
 }
 function artFor(id,shiny,tint){
  const im=arts.get(id);if(!im)return null;if(!shiny&&!tint)return im;
