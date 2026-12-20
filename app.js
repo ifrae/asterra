@@ -11,7 +11,24 @@ try{Object.assign(prefs,JSON.parse(store.get(PREF_KEY)||'{}'))}catch(e){}
 const volGain=()=>.85*Math.pow((prefs.volume??100)/100,2);
 const savePrefs=()=>store.set(PREF_KEY,JSON.stringify(prefs));
 if(prefs.ui!==3){prefs.uiTheme='hearth';prefs.ui=3;try{localStorage&&savePrefs()}catch(e){}}   // the new Hearth look becomes everyone's default once; the older themes stay in Settings
-document.documentElement.dataset.theme=prefs.uiTheme||'hearth';document.documentElement.classList.toggle('cozy',prefs.uiTheme!=='classic');
+// Custom theme: every colour role picked by the player, laid over the Hearth look.
+const CUSTOM_ROLES=[['page','Page','#ece3d3'],['card','Cards','#f5f1e9'],['line','Borders','#d2c8b8'],['ink','Text','#4a3f37'],['primary','Primary buttons','#e3403e'],['second','Secondary','#86c062'],['bar','Header bars','#5d5048'],['frame','Screen frame','#4a3f37'],['gem','Corner gems','#e3403e']];
+const hx=h=>{h=(h||'#000').replace('#','');return [parseInt(h.slice(0,2),16),parseInt(h.slice(2,4),16),parseInt(h.slice(4,6),16)]};
+const toHex=c=>'#'+c.map(v=>Math.max(0,Math.min(255,Math.round(v))).toString(16).padStart(2,'0')).join('');
+const mixC=(a,b,k)=>a.map((v,i)=>v+(b[i]-v)*k);
+const lumC=c=>(c[0]*.299+c[1]*.587+c[2]*.114)/255;
+function customColours(){const c={};for(const [k,,d] of CUSTOM_ROLES)c[k]=hx((prefs.uiCustom||{})[k]||d);return c}
+function applyCustomVars(){const st=document.documentElement.style,names=['--czCard','--czCard2','--czLine','--czInk','--czSoft','--czGreen','--czSage','--czLeaf','--czCoral','--czBg1','--czBg2','--czTeal','--czFrame','--czGold','--czLip','--czRedLip','--czGreenLip'];
+ if(prefs.uiTheme!=='custom'){names.forEach(n=>st.removeProperty(n));return}
+ const c=customColours(),blk=[0,0,0];
+ const v={'--czCard':c.card,'--czCard2':mixC(c.card,c.page,.6),'--czLine':c.line,'--czInk':c.ink,'--czSoft':mixC(c.ink,c.card,.42),'--czGreen':c.primary,'--czSage':mixC(c.second,[255,255,255],.25),'--czLeaf':c.second,'--czCoral':c.primary,'--czBg1':c.page,'--czBg2':mixC(c.page,blk,.08),'--czTeal':c.bar,'--czFrame':c.frame,'--czGold':c.gem,'--czLip':mixC(c.line,blk,.06),'--czRedLip':mixC(c.primary,blk,.28),'--czGreenLip':mixC(c.second,blk,.28)};
+ for(const n in v)st.setProperty(n,toHex(v[n]))}
+// The game's own menus take 13 colours: paper, faint, ink, leaf, moss, gold, red, bar, on-bar text, edge, trough, bar line, line.
+function sendCustomPalette(){if(typeof ex==='undefined'||!ex||!ex.setCozyPal)return;const c=customColours(),blk=[0,0,0],wht=[255,255,255];
+ const onBar=lumC(c.bar)>.6?mixC(c.ink,blk,.2):mixC(c.card,wht,.5);
+ const P=[c.page,c.card,c.ink,c.primary,mixC(c.primary,c.card,.8),mixC(c.gem,wht,.6),c.primary,c.bar,onBar,c.line,mixC(c.line,c.ink,.35),mixC(c.bar,blk,.3),mixC(c.line,c.ink,.25)];
+ P.forEach((q,i)=>ex.setCozyPal(i,q[0]|0,q[1]|0,q[2]|0))}
+document.documentElement.dataset.theme=prefs.uiTheme==='custom'?'hearth':prefs.uiTheme||'hearth';document.documentElement.classList.toggle('cozy',prefs.uiTheme!=='classic');applyCustomVars();
 if(prefs.v!==2){if(prefs.opacity===55)prefs.opacity=70;prefs.v=2}   // the old default was 55
 // Graphics switches (Settings > Graphics). The page's shader reads window.asterraGfx; the game gets the bits it draws itself.
 const GFX_KEYS=['weather','lightning','ambient','atmos','daylight','bloom','tint','vignette','dof','arrow','banner'];
@@ -107,7 +124,7 @@ function drawCozyUI(){
  if(!cozyFont)cozyFont=(getComputedStyle(document.documentElement).getPropertyValue('--czSerif')||'').trim()||'Georgia, "Iowan Old Style", "Palatino Linotype", serif';
  const sx=canvas.width/416,sy=canvas.height/192,dv=new DataView(mem.buffer,ex.uiList(),n*20),px=img&&img.data;
  const sample=(x,y)=>{x=Math.max(0,Math.min(415,x|0));y=Math.max(0,Math.min(191,y|0));const o=(y*416+x)*4;return px?`rgb(${px[o]},${px[o+1]},${px[o+2]})`:'#000'};
- const chunky=document.documentElement.dataset.theme==='hearth';
+ const chunky=document.documentElement.dataset.theme==='hearth',redLip=chunky&&(getComputedStyle(document.documentElement).getPropertyValue('--czRedLip').trim()||'#ad2a2c');
  ctx.save();ctx.textBaseline='alphabetic';
  for(let i=0;i<n;i++){const o=i*20,k=dv.getInt16(o,true),x=dv.getInt16(o+2,true),y=dv.getInt16(o+4,true),w=dv.getInt16(o+6,true),h=dv.getInt16(o+8,true),fl=dv.getInt16(o+10,true),col=dv.getUint16(o+12,true),aux=dv.getUint16(o+14,true),tp=dv.getUint32(o+16,true);
   if(k===5){ // panel: soften the corners, a fine edge and a soft drop below (Hearth: squarer, with a solid lip)
@@ -117,7 +134,7 @@ function drawCozyUI(){
    ctx.beginPath();ctx.roundRect(X+.5,Y+.5,W-1,H-1,r);if(fl&0x100){ctx.strokeStyle=c555(aux);ctx.lineWidth=2*sy;}else{ctx.strokeStyle=mix555(aux,col,.45);ctx.lineWidth=Math.max(1,.6*sy);}ctx.stroke();
   }else if(k===6){ // button pill
    const X=x*sx,Y=y*sy,W=w*sx,H=h*sy,r=chunky?3*sy:H/2,prim=fl&1,off=fl&2;
-   ctx.beginPath();ctx.roundRect(X,Y+(chunky?2.2:1)*sy,W,H,r);ctx.fillStyle=chunky?(prim?'#ad2a2c':'rgba(70,55,40,.3)'):'rgba(60,40,20,.12)';ctx.fill();
+   ctx.beginPath();ctx.roundRect(X,Y+(chunky?2.2:1)*sy,W,H,r);ctx.fillStyle=chunky?(prim?redLip:'rgba(70,55,40,.3)'):'rgba(60,40,20,.12)';ctx.fill();
    ctx.beginPath();ctx.roundRect(X,Y,W,H,r);ctx.fillStyle=c555(col);ctx.globalAlpha=off?.6:1;ctx.fill();
    if(!prim){ctx.strokeStyle=mix555(aux,col,.4);ctx.lineWidth=Math.max(1,.6*sy);ctx.stroke();}ctx.globalAlpha=1;
    const fg=prim?'#fff':mix555(aux,col,off?.55:0);ctx.strokeStyle=fg;ctx.lineWidth=Math.max(1,1.3*sy);ctx.lineCap='round';ctx.lineJoin='round';
@@ -729,8 +746,16 @@ settings:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3
  $('topStrip').addEventListener('click',e=>{e.stopPropagation();$('topStrip').classList.toggle('full')});
 })();
 // UI themes
-const COZY={meadow:1,dusk:2,seaglass:3,ember:4,hearth:5,classic:0};
-function syncTheme(){const t=prefs.uiTheme||'hearth';document.documentElement.dataset.theme=t==='classic'?'meadow':t;document.documentElement.classList.toggle('cozy',t!=='classic');if(typeof ex!=='undefined'&&ex&&ex.setCozy)ex.setCozy(COZY[t]??1);document.querySelectorAll('#themeSw button').forEach(b=>b.classList.toggle('on',b.dataset.t===t))}
+const COZY={meadow:1,dusk:2,seaglass:3,ember:4,hearth:5,custom:6,classic:0};
+function syncTheme(){const t=prefs.uiTheme||'hearth';document.documentElement.dataset.theme=t==='classic'?'meadow':t==='custom'?'hearth':t;applyCustomVars();if(t==='custom')sendCustomPalette();syncCustomPickers();document.documentElement.classList.toggle('cozy',t!=='classic');if(typeof ex!=='undefined'&&ex&&ex.setCozy)ex.setCozy(COZY[t]??1);document.querySelectorAll('#themeSw button').forEach(b=>b.classList.toggle('on',b.dataset.t===t))}
+function syncCustomPickers(){const box=document.getElementById('customSw');if(!box)return;const c=customColours();box.querySelectorAll('input[type=color]').forEach(i=>{i.value=toHex(c[i.dataset.k])});box.classList.toggle('on',prefs.uiTheme==='custom')}
+(function buildPickers(){const box=document.getElementById('customSw');if(!box)return;
+ box.innerHTML=CUSTOM_ROLES.map(([k,n])=>`<label class="cpick"><input type="color" data-k="${k}"><span>${n}</span></label>`).join('')+'<button type="button" id="customReset">Reset</button>';
+ box.querySelectorAll('input[type=color]').forEach(i=>{i.addEventListener('click',e=>e.stopPropagation());i.addEventListener('input',()=>{
+  // the first change switches to Custom, starting from the Hearth colours plus this one
+  if(prefs.uiTheme!=='custom'){prefs.uiCustom=prefs.uiCustom||{};prefs.uiTheme='custom'}
+  prefs.uiCustom=Object.assign({},prefs.uiCustom,{[i.dataset.k]:i.value});savePrefs();syncTheme()})});
+ document.getElementById('customReset').addEventListener('click',e=>{e.preventDefault();e.stopPropagation();prefs.uiCustom={};savePrefs();syncTheme()});})();
 document.querySelectorAll('#themeSw button').forEach(b=>b.addEventListener('click',e=>{e.preventDefault();prefs.uiTheme=b.dataset.t;savePrefs();syncTheme()}));syncTheme();
 // Title menu drawn by the page in the cozy style; the game keeps the scenery behind it.
 const TICON={play:'<path d="M8 5v14l11-7z"/>',spark:'<path d="M12 3v6M12 15v6M3 12h6M15 12h6"/>',gear:RICON.settings,book:'<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/>'};
