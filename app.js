@@ -4,7 +4,7 @@ const BIT={A:1,B:2,SELECT:4,START:8,RIGHT:16,LEFT:32,UP:64,DOWN:128,R:256,L:512}
 const SAVE_TIME='asterra.saveTime.v1',CLOUD_SYNCED='asterra.cloudSynced.v1',SAVE_KEY='asterra.save.v1',PREF_KEY='asterra.prefs.v1',SAVE_BYTES=4096;
 const $=id=>document.getElementById(id);
 const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v);return true}catch(e){return false}}};
-let prefs={volume:100,fps:0,opacity:70,haptic:true,hideTouch:false,touchMenus:true,uiWorld:100,uiBattle:100};
+let prefs={volume:100,fps:0,opacity:70,haptic:true,hideTouch:false,touchMenus:true,uiWorld:100,uiBattle:100,arrowSize:100};
 // Computers with a mouse and no touch screen start with the touch buttons hidden.
 if(!('ontouchstart' in window)&&matchMedia('(pointer:fine)').matches)prefs.hideTouch=true;
 try{Object.assign(prefs,JSON.parse(store.get(PREF_KEY)||'{}'))}catch(e){}
@@ -44,7 +44,7 @@ const GFX_PRESETS={all:{},clean:{lightning:false,ambient:false,atmos:false,vigne
 prefs.gfx=Object.assign(Object.fromEntries(GFX_KEYS.map(k=>[k,true])),prefs.gfx||{});
 window.asterraGfx=prefs.gfx;
 function gfxBits(){const g=prefs.gfx;return (g.weather?0:1)|(g.ambient?0:4)|(g.daylight?0:16)|(g.dof?0:256)|(g.arrow?0:512)|(g.banner?0:1024)}
-function applyGfx(){window.asterraGfx=prefs.gfx;if(typeof ex!=='undefined'&&ex&&ex.setGfx)ex.setGfx(gfxBits());if(typeof ex!=='undefined'&&ex&&ex.setArrowColor)ex.setArrowColor(parseInt((prefs.arrowColor||'#ffd65c').slice(1),16));if(window.AsterraFX)AsterraFX.changed()}
+function applyGfx(){window.asterraGfx=prefs.gfx;if(typeof ex!=='undefined'&&ex&&ex.setGfx)ex.setGfx(gfxBits());if(typeof ex!=='undefined'&&ex&&ex.setArrowColor)ex.setArrowColor(parseInt((prefs.arrowColor||'#ffd65c').slice(1),16));if(typeof ex!=='undefined'&&ex&&ex.setArrowSize)ex.setArrowSize(prefs.arrowSize||100);if(window.AsterraFX)AsterraFX.changed()}
 
 function toast(t){const e=$('toast');e.textContent=t;e.classList.add('show');clearTimeout(toast.h);toast.h=setTimeout(()=>e.classList.remove('show'),2200)}
 const b64=u8=>{let s='';for(let i=0;i<u8.length;i++)s+=String.fromCharCode(u8[i]);return btoa(s)};
@@ -194,7 +194,7 @@ function placeCozy(){
 function updateHud(){
  const h=readHud();if(!h)return;lastHud=h;updatePortrait(h);updateTitle(h);
  if(ex.setTouchUI)ex.setTouchUI(prefs.touchMenus?1:0);
- if(ex.setGfx)ex.setGfx(gfxBits());if(ex.setArrowColor)ex.setArrowColor(parseInt((prefs.arrowColor||'#ffd65c').slice(1),16));
+ if(ex.setGfx)ex.setGfx(gfxBits());if(ex.setArrowColor)ex.setArrowColor(parseInt((prefs.arrowColor||'#ffd65c').slice(1),16));if(typeof ex!=='undefined'&&ex&&ex.setArrowSize)ex.setArrowSize(prefs.arrowSize||100);
  {const on=touchMenuOn();if(on!==document.body.classList.contains('touchmenu')){document.body.classList.toggle('touchmenu',on);requestAnimationFrame(placeBattleBack)}}
  if(ex.clockText){h.clock=cstr(ex.clockText());h.ph=ex.clockPhase()}
  const key=JSON.stringify(h);if(key===hudKey)return;hudKey=key;
@@ -566,9 +566,10 @@ $('menuBtn').addEventListener('click',openMenu);$('menuBtn').addEventListener('p
 $('resume').addEventListener('click',closeMenu);
 for(const t of document.querySelectorAll('#menu .tab'))t.addEventListener('click',()=>{for(const u of document.querySelectorAll('#menu .tab'))u.classList.toggle('on',u===t);for(const p of document.querySelectorAll('#menu .pane'))p.classList.toggle('on',p.id===t.dataset.tab)});
 function syncGfx(){for(const c of document.querySelectorAll('#menu [data-gfx]'))c.checked=prefs.gfx[c.dataset.gfx]!==false;syncArrow()}
-function syncArrow(){const c=prefs.arrowColor||'#ffd65c';for(const b of document.querySelectorAll('#arrowSw button'))b.classList.toggle('on',b.dataset.c===c);const p=$('arrowPick');if(p)p.value=c}
+function syncArrow(){if($('arrowSize')){$('arrowSize').value=prefs.arrowSize||100;$('arrowSizeVal').textContent=(prefs.arrowSize||100)+'%'}const c=prefs.arrowColor||'#ffd65c';for(const b of document.querySelectorAll('#arrowSw button'))b.classList.toggle('on',b.dataset.c===c);const p=$('arrowPick');if(p)p.value=c}
 function setArrow(c){prefs.arrowColor=c;savePrefs();applyGfx();syncArrow()}
 for(const b of document.querySelectorAll('#arrowSw button'))b.addEventListener('click',e=>{e.preventDefault();setArrow(b.dataset.c)});
+if($('arrowSize'))$('arrowSize').addEventListener('input',e=>{prefs.arrowSize=+e.target.value;savePrefs();applyGfx();syncArrow()});
 if($('arrowPick'))$('arrowPick').addEventListener('input',e=>setArrow(e.target.value));
 for(const c of document.querySelectorAll('#menu [data-gfx]'))c.addEventListener('change',()=>{prefs.gfx[c.dataset.gfx]=c.checked;savePrefs();applyGfx()});
 for(const b of document.querySelectorAll('#menu [data-preset]'))b.addEventListener('click',()=>{const keep={arrow:prefs.gfx.arrow,banner:prefs.gfx.banner};prefs.gfx=Object.assign(Object.fromEntries(GFX_KEYS.map(k=>[k,true])),GFX_PRESETS[b.dataset.preset],keep);savePrefs();applyGfx();syncGfx()});
