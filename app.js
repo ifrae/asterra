@@ -17,9 +17,17 @@ const hx=h=>{h=(h||'#000').replace('#','');return [parseInt(h.slice(0,2),16),par
 const toHex=c=>'#'+c.map(v=>Math.max(0,Math.min(255,Math.round(v))).toString(16).padStart(2,'0')).join('');
 const mixC=(a,b,k)=>a.map((v,i)=>v+(b[i]-v)*k);
 const lumC=c=>(c[0]*.299+c[1]*.587+c[2]*.114)/255;
-function customColours(){const c={};for(const [k,,d] of CUSTOM_ROLES)c[k]=hx((prefs.uiCustom||{})[k]||d);return c}
+// Every preset is a full palette of the nine roles; Custom starts from the preset it was edited from.
+const PRESETS={hearth:{},
+ meadow:{page:'#e6edd3',card:'#f8f6ea',line:'#c9c3a0',ink:'#3d3626',primary:'#4e7f3a',second:'#e0a640',bar:'#556b3a',frame:'#3d4a2a',gem:'#e0a640'},
+ dusk:{page:'#e7e0ee',card:'#f7f2fa',line:'#c8b8d6',ink:'#3a2d45',primary:'#7a52b0',second:'#e07c9a',bar:'#4a3d63',frame:'#2f2540',gem:'#e0a85a'},
+ seaglass:{page:'#dceee8',card:'#f3faf7',line:'#b2d2c8',ink:'#24413c',primary:'#2f8f86',second:'#e08a5f',bar:'#2f5f5a',frame:'#1f3d3a',gem:'#f2c45a'},
+ ember:{page:'#f2e3d3',card:'#fbf3ea',line:'#dcc0a6',ink:'#45281f',primary:'#c4502a',second:'#e0a040',bar:'#6b3426',frame:'#45281f',gem:'#f2b43c'}};
+function customColours(){const t=prefs.uiTheme||'hearth',base=PRESETS[t]||PRESETS[prefs.uiBase]||{},over=t==='custom'?(prefs.uiCustom||{}):{},c={};
+ for(const [k,,d] of CUSTOM_ROLES)c[k]=hx(over[k]||base[k]||d);return c}
+const paletted=t=>t==='custom'||t in PRESETS;
 function applyCustomVars(){const st=document.documentElement.style,names=['--czCard','--czCard2','--czLine','--czInk','--czSoft','--czGreen','--czSage','--czLeaf','--czCoral','--czBg1','--czBg2','--czTeal','--czFrame','--czGold','--czLip','--czRedLip','--czGreenLip'];
- if(prefs.uiTheme!=='custom'){names.forEach(n=>st.removeProperty(n));return}
+ if(!paletted(prefs.uiTheme||'hearth')){names.forEach(n=>st.removeProperty(n));return}
  const c=customColours(),blk=[0,0,0];
  const v={'--czCard':c.card,'--czCard2':mixC(c.card,c.page,.6),'--czLine':c.line,'--czInk':c.ink,'--czSoft':mixC(c.ink,c.card,.42),'--czGreen':c.primary,'--czSage':mixC(c.second,[255,255,255],.25),'--czLeaf':c.second,'--czCoral':c.primary,'--czBg1':c.page,'--czBg2':mixC(c.page,blk,.08),'--czTeal':c.bar,'--czFrame':c.frame,'--czGold':c.gem,'--czLip':mixC(c.line,blk,.06),'--czRedLip':mixC(c.primary,blk,.28),'--czGreenLip':mixC(c.second,blk,.28)};
  for(const n in v)st.setProperty(n,toHex(v[n]))}
@@ -28,7 +36,7 @@ function sendCustomPalette(){if(typeof ex==='undefined'||!ex||!ex.setCozyPal)ret
  const onBar=lumC(c.bar)>.6?mixC(c.ink,blk,.2):mixC(c.card,wht,.5);
  const P=[c.page,c.card,c.ink,c.primary,mixC(c.primary,c.card,.8),mixC(c.gem,wht,.6),c.primary,c.bar,onBar,c.line,mixC(c.line,c.ink,.35),mixC(c.bar,blk,.3),mixC(c.line,c.ink,.25)];
  P.forEach((q,i)=>ex.setCozyPal(i,q[0]|0,q[1]|0,q[2]|0))}
-document.documentElement.dataset.theme=prefs.uiTheme==='custom'?'hearth':prefs.uiTheme||'hearth';document.documentElement.classList.toggle('cozy',prefs.uiTheme!=='classic');applyCustomVars();
+document.documentElement.dataset.theme=prefs.uiTheme==='classic'?'meadow':'hearth';document.documentElement.classList.toggle('cozy',prefs.uiTheme!=='classic');applyCustomVars();
 if(prefs.v!==2){if(prefs.opacity===55)prefs.opacity=70;prefs.v=2}   // the old default was 55
 // Graphics switches (Settings > Graphics). The page's shader reads window.asterraGfx; the game gets the bits it draws itself.
 const GFX_KEYS=['weather','lightning','ambient','atmos','daylight','bloom','tint','vignette','dof','arrow','banner'];
@@ -746,14 +754,14 @@ settings:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3
  $('topStrip').addEventListener('click',e=>{e.stopPropagation();$('topStrip').classList.toggle('full')});
 })();
 // UI themes
-const COZY={meadow:1,dusk:2,seaglass:3,ember:4,hearth:5,custom:6,classic:0};
-function syncTheme(){const t=prefs.uiTheme||'hearth';document.documentElement.dataset.theme=t==='classic'?'meadow':t==='custom'?'hearth':t;applyCustomVars();if(t==='custom')sendCustomPalette();syncCustomPickers();document.documentElement.classList.toggle('cozy',t!=='classic');if(typeof ex!=='undefined'&&ex&&ex.setCozy)ex.setCozy(COZY[t]??1);document.querySelectorAll('#themeSw button').forEach(b=>b.classList.toggle('on',b.dataset.t===t))}
+const COZY={meadow:6,dusk:6,seaglass:6,ember:6,hearth:6,custom:6,classic:0};   // every preset now sends its full palette (theme 6)
+function syncTheme(){const t=prefs.uiTheme||'hearth';document.documentElement.dataset.theme=t==='classic'?'meadow':'hearth';applyCustomVars();if(paletted(t))sendCustomPalette();syncCustomPickers();document.documentElement.classList.toggle('cozy',t!=='classic');if(typeof ex!=='undefined'&&ex&&ex.setCozy)ex.setCozy(COZY[t]??1);document.querySelectorAll('#themeSw button').forEach(b=>b.classList.toggle('on',b.dataset.t===t))}
 function syncCustomPickers(){const box=document.getElementById('customSw');if(!box)return;const c=customColours();box.querySelectorAll('input[type=color]').forEach(i=>{i.value=toHex(c[i.dataset.k])});box.classList.toggle('on',prefs.uiTheme==='custom')}
 (function buildPickers(){const box=document.getElementById('customSw');if(!box)return;
  box.innerHTML=CUSTOM_ROLES.map(([k,n])=>`<label class="cpick"><input type="color" data-k="${k}"><span>${n}</span></label>`).join('')+'<button type="button" id="customReset">Reset</button>';
  box.querySelectorAll('input[type=color]').forEach(i=>{i.addEventListener('click',e=>e.stopPropagation());i.addEventListener('input',()=>{
-  // the first change switches to Custom, starting from the Hearth colours plus this one
-  if(prefs.uiTheme!=='custom'){prefs.uiCustom=prefs.uiCustom||{};prefs.uiTheme='custom'}
+  // the first change switches to Custom, starting from the preset on screen plus this one
+  if(prefs.uiTheme!=='custom'){prefs.uiBase=prefs.uiTheme in PRESETS?prefs.uiTheme:'hearth';prefs.uiCustom={};prefs.uiTheme='custom'}
   prefs.uiCustom=Object.assign({},prefs.uiCustom,{[i.dataset.k]:i.value});savePrefs();syncTheme()})});
  document.getElementById('customReset').addEventListener('click',e=>{e.preventDefault();e.stopPropagation();prefs.uiCustom={};savePrefs();syncTheme()});})();
 document.querySelectorAll('#themeSw button').forEach(b=>b.addEventListener('click',e=>{e.preventDefault();prefs.uiTheme=b.dataset.t;savePrefs();syncTheme()}));syncTheme();
