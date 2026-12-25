@@ -669,13 +669,13 @@ addEventListener('keydown',e=>{if(e.code==='Escape'&&menu.classList.contains('op
 const currentSave=()=>mem?new Uint8Array(mem.buffer,ex.saveData(),SAVE_BYTES).slice():null;
 $('copySave').addEventListener('click',async()=>{const d=currentSave();if(!d)return;const code=b64(d);$('saveCode').value=code;
  try{await navigator.clipboard.writeText(code);toast('Save code copied')}catch(e){$('saveCode').select();toast('Save code is in the box below. Copy it from there')}});
-$('dlSave').addEventListener('click',()=>{const d=currentSave();if(!d)return;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([d]));a.download='Asterra-web.sav';document.body.appendChild(a);a.click();a.remove();toast('If nothing downloaded, use Copy save code')});
+$('dlSave').addEventListener('click',()=>{const d=currentSave();if(!d)return;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([d]));a.download='Avelune-web.sav';document.body.appendChild(a);a.click();a.remove();toast('If nothing downloaded, use Copy save code')});
 function restore(bytes){
- if(!bytes||bytes.length<256){toast('That does not look like an Asterra save');return}
+ if(!bytes||bytes.length<256){toast('That does not look like an Avelune save');return}
  const d=new Uint8Array(SAVE_BYTES);d.set(bytes.subarray(0,Math.min(SAVE_BYTES,bytes.length)));
  // DS saves start with the magic number of a slot record; check either slot.
  const ok=[0,256,1024].some(o=>d[o]|d[o+1]|d[o+2]|d[o+3]);
- if(!ok){toast('No Asterra save found in that file');return}
+ if(!ok){toast('No Avelune save found in that file');return}
  store.set(SAVE_KEY,b64(d));toast('Save restored. Restarting');setTimeout(()=>location.reload(),700);
 }
 $('pickSave').addEventListener('click',()=>$('saveFile').click());
@@ -860,7 +860,7 @@ function updateTitle(h){
  const B=$('tBody');let html='';
  if(panel===1)html='<p>The Weather Bell rings by itself every hour. The orchards never fruit, the coast has lost its tide, and Lio has stopped answering the radio.</p><button data-p="0" class="sel">Back</button>';
  else if(panel===2)html='<p>Start a new expedition? Your current save stays until you choose a new starter, so you can still back out by reloading before then.</p><div class="row"><button data-p="0" class="sel">Start over</button><button data-p="1">Keep save</button></div>';
- else{const items=save?[['Continue','play'],['New game','spark'],['Settings','gear'],['About Asterra','book']]:[['Begin expedition','play'],['Settings','gear'],['About Asterra','book']];
+ else{const items=save?[['Continue','play'],['New game','spark'],['Settings','gear'],['About Avelune','book']]:[['Begin expedition','play'],['Settings','gear'],['About Avelune','book']];
   html=items.map(([t,ic],i)=>`<button data-i="${i}" class="${i===cur?'sel':''}">${tsvg(ic)}${t}</button>`).join('')+(save&&info?`<div class="info">${esc(info)}</div>`:'');}
  B.innerHTML=html;
  B.querySelectorAll('button').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();unlockAudio();haptic();ex.titlePick(b.dataset.p!=null?+b.dataset.p:+b.dataset.i);titleKey2='';hudKey=''}));
@@ -883,7 +883,7 @@ function updateKit(h){
 }
 // Hand-drawn dialogue portraits: portraits/<first name>.webp, shown when that character speaks.
 const PORTRAITS=['una','lio','hollis','pell','noor','kes','marrow','corran','cellwright','fenwick','tam','perrin','moss','iven','neri','vale','fen','sela','bram','orrin','juniper','taro','marisol','quill','brisk','wick','halvard','ignatia','sable'],PCOLS=6,PROWS=5;
-const PALIAS={hale:'marrow',vey:'corran',grey:'cellwright'};
+const PALIAS={hale:'marrow',councillor:'fenwick',vey:'corran',grey:'cellwright'};
 let porKey='';
 function updatePortrait(h){
  const el=$('portrait');let key='';

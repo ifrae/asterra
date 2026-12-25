@@ -1,6 +1,6 @@
-# Asterra: The Borrowed Sky
+# Avelune: Where the Sky Sleeps
 
-The browser version of Asterra, built from the DS game's own C code compiled to WebAssembly.
+The browser version of Avelune (formerly Asterra), built from the DS game's own C code compiled to WebAssembly.
 
 Play: https://ifrae.github.io/asterra/
 
