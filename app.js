@@ -208,11 +208,13 @@ function updateHud(){
   return `<div data-i="${i}" class="slot${id===h.lead?' lead':''}${h.hp[i]<=0?' out':''}">${iconImg(id,h.look[i])}<i><b style="width:${Math.round(f*100)}%;background:${c}"></b></i>${tbar(id)}</div>`}).join('');
  placeHud(h);updatePill(h);
 }
-// Chain and lures: a small pill under the top strip. Tap it to open the Shade Album.
+// Lures: a small pill under the top strip. Chain: a small counter at the bottom right. Tapping the pill opens the Shade Album.
 let noteSeen='';
 function updatePill(h){
  const p=$('pill'),bits=[];
- if(h.chain>1)bits.push(`<b class="${h.due?'due':''}">${esc(h.chainName)} chain &times;${h.chain}</b>${h.due?'<i class="due">shade next!</i>':''}`);
+ const c=$('chainTag'),ct=h.chain>0?`${h.chainName} \u00d7 ${h.chain}`:'';
+ if(c.textContent!==ct){c.classList.remove('bump');if(ct&&c.textContent){void c.offsetWidth;c.classList.add('bump')}c.textContent=ct}
+ c.classList.toggle('on',!!ct&&h.view===1);c.classList.toggle('due',!!h.due);
  if(h.ink)bits.push(`<i><s style="background:#e26e96"></s>Shade ${h.ink}</i>`);if(h.lens)bits.push(`<i><s style="background:#e0b03c"></s>Lens ${h.lens}</i>`);if(h.calm)bits.push(`<i><s style="background:#78aa78"></s>Quiet ${h.calm}</i>`);
  const html=bits.join('');if(p.dataset.k!==html){p.dataset.k=html;p.innerHTML=html}p.classList.toggle('on',!!html&&h.view===1);
  if(h.note&&h.note!==noteSeen)toast(h.note);noteSeen=h.note;
