@@ -432,7 +432,7 @@ html.cozy #bMenu .opt.sel,html.cozy #bMenu .opt:active{background:var(--czGreen)
  <div id="screenBox"><canvas id="screen" width="416" height="192" aria-label="Game screen"></canvas></div>
  <div id="hud" aria-live="polite">
   <div id="topStrip"><svg class="leaf" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13C3 7 7 3 13 3c0 6-4 10-10 10z" fill="#6e8c4a"/><path d="M3 13 10 6" stroke="#f7f0de" stroke-width="1.2"/></svg><span id="zone"></span><i class="sep"></i><div id="clock"><i></i><span id="clockT"></span></div><i class="sep"></i><div id="purse"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="#f0be46" stroke="#a86f1c" stroke-width="1.5"/><path d="M8 4.5v7M6 6.2h3a1.2 1.2 0 0 1 0 2.4H7a1.2 1.2 0 0 0 0 2.4h3" stroke="#a86f1c" stroke-width="1.2" fill="none"/></svg><span id="coins">0</span></div><i class="sep"></i><span id="goal"><b>&#9656;</b> <span id="task"></span></span></div>
-  <div id="pill" role="button" aria-label="Open the Misprint Album"></div>
+  <div id="pill" role="button" aria-label="Open the Shade Album"></div>
   <div id="dock"><div id="party"></div><i class="sep"></i><button id="flask" aria-label="Use a Dew Flask"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6M10 3v5l-4.5 9.5A2 2 0 0 0 7.3 20h9.4a2 2 0 0 0 1.8-2.5L14 8V3"/><path d="M7.5 14h9"/></svg><em id="flaskN">0</em></button></div>
  </div>
  <div id="edgeTab" aria-label="Open the field menu" role="button"><svg viewBox="0 0 12 20"><path d="M8 5 4 10l4 5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
@@ -475,7 +475,7 @@ html.cozy #bMenu .opt.sel,html.cozy #bMenu .opt:active{background:var(--czGreen)
   </div>
   <div class="pane on" id="tGame">
    <label class="opt">Volume <span class="rng"><input type="range" id="volume" min="0" max="100" step="5" value="100"><b id="volumeVal">100%</b></span></label>
-   <label class="opt"><span>Sound effects<span class="small d">Taps, hits, captures and the misprint chime</span></span><input type="checkbox" id="sfx" checked></label>
+   <label class="opt"><span>Sound effects<span class="small d">Taps, hits, captures and the new shade chime</span></span><input type="checkbox" id="sfx" checked></label>
    <label class="opt"><span>Guiding arrow<span class="small d">A small arrow around your character that points to your next objective</span></span><input type="checkbox" data-gfx="arrow"></label>
    <label class="opt">Arrow size <span class="rng"><input type="range" id="arrowSize" min="25" max="200" step="5" value="100"><b id="arrowSizeVal">100%</b></span></label>
    <label class="opt"><span>Arrow colour</span><span class="swatches" id="arrowSw"><button data-c="#ffd65c" style="background:#ffd65c" aria-label="Gold"></button><button data-c="#ffffff" style="background:#ffffff" aria-label="White"></button><button data-c="#5ce1ff" style="background:#5ce1ff" aria-label="Cyan"></button><button data-c="#8cff6a" style="background:#8cff6a" aria-label="Lime"></button><button data-c="#ff7ab8" style="background:#ff7ab8" aria-label="Pink"></button><button data-c="#ff5a4e" style="background:#ff5a4e" aria-label="Red"></button><button data-c="#b48cff" style="background:#b48cff" aria-label="Purple"></button><input type="color" id="arrowPick" value="#ffd65c" aria-label="Custom colour"></span></label>

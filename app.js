@@ -208,12 +208,12 @@ function updateHud(){
   return `<div data-i="${i}" class="slot${id===h.lead?' lead':''}${h.hp[i]<=0?' out':''}">${iconImg(id,h.look[i])}<i><b style="width:${Math.round(f*100)}%;background:${c}"></b></i>${tbar(id)}</div>`}).join('');
  placeHud(h);updatePill(h);
 }
-// Chain and lures: a small pill under the top strip. Tap it to open the Misprint Album.
+// Chain and lures: a small pill under the top strip. Tap it to open the Shade Album.
 let noteSeen='';
 function updatePill(h){
  const p=$('pill'),bits=[];
- if(h.chain>1)bits.push(`<b class="${h.due?'due':''}">${esc(h.chainName)} chain &times;${h.chain}</b>${h.due?'<i class="due">misprint next!</i>':''}`);
- if(h.ink)bits.push(`<i><s style="background:#e26e96"></s>Ink ${h.ink}</i>`);if(h.lens)bits.push(`<i><s style="background:#e0b03c"></s>Lens ${h.lens}</i>`);if(h.calm)bits.push(`<i><s style="background:#78aa78"></s>Quiet ${h.calm}</i>`);
+ if(h.chain>1)bits.push(`<b class="${h.due?'due':''}">${esc(h.chainName)} chain &times;${h.chain}</b>${h.due?'<i class="due">shade next!</i>':''}`);
+ if(h.ink)bits.push(`<i><s style="background:#e26e96"></s>Shade ${h.ink}</i>`);if(h.lens)bits.push(`<i><s style="background:#e0b03c"></s>Lens ${h.lens}</i>`);if(h.calm)bits.push(`<i><s style="background:#78aa78"></s>Quiet ${h.calm}</i>`);
  const html=bits.join('');if(p.dataset.k!==html){p.dataset.k=html;p.innerHTML=html}p.classList.toggle('on',!!html&&h.view===1);
  if(h.note&&h.note!==noteSeen)toast(h.note);noteSeen=h.note;
 }
@@ -365,7 +365,7 @@ function dollArt(e){
  if(dollSeen[e]!==ver){dollSeen[e]=ver;c.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(mem.buffer,ex.dollHi()+e*60*96*4,60*96*4).slice(),60,96),0,0)}
  return c;
 }
-// Looks (misprints and shinies): bit 0 shiny, bits 1-4 which of the twelve inks. The ink table lives in
+// Looks (shades and shinies): bit 0 shiny, bits 1-4 which of the twelve inks. The ink table lives in
 // the game (prints.h), so full-size art, icons and the small sprites all come out the same colour.
 let inkT=null,prismT=null;
 function inkTables(){if(!inkT&&ex&&ex.printInk){inkT=new Uint8Array(mem.buffer,ex.printInk(),130).slice();prismT=new Uint8Array(mem.buffer,ex.prismInk(),18).slice()}return inkT}
@@ -792,7 +792,7 @@ async function saveQuitFlow(ok){
 $('quitResume').addEventListener('click',()=>{$('quitBox').classList.remove('open');songKey='';last=performance.now()});
 boot();
 // ---------- cozy field UI: edge ring, quick flask, strip, dialogue portraits ----------
-const RING=[['team','Team',0],['bag','Bag',7],['map','Map',2],['quests','Quests',8],['album','Prints',9],['camp','Camp',3],['wardrobe','Wardrobe',5],['settings','Settings',-1]];
+const RING=[['team','Team',0],['bag','Bag',7],['map','Map',2],['quests','Quests',8],['album','Shades',9],['camp','Camp',3],['wardrobe','Wardrobe',5],['settings','Settings',-1]];
 const RICON={album:'<path d="M12 3c4 5 6 7.6 6 11a6 6 0 0 1-12 0c0-3.4 2-6 6-11z"/><path d="M12 20V8"/>',team:'<circle cx="9" cy="9" r="3.2"/><circle cx="16.5" cy="10" r="2.6"/><path d="M3.5 19c.6-3.4 3-5 5.5-5s4.9 1.6 5.5 5M14 14.4c2.6-.6 5.6.6 6.5 4.6"/>',
 bag:'<path d="M5 9h14l-1 11H6z"/><path d="M9 9V6a3 3 0 0 1 6 0v3M9 13h6"/>',map:'<path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/>',
 quests:'<path d="M6 3h10l3 3v15H6z"/><path d="M12 8v5M12 16.5v.5"/>',camp:'<path d="M12 4 3 20h18z"/><path d="M12 11l-3 9M12 11l3 9"/>',
@@ -864,7 +864,7 @@ function updateTitle(h){
  B.querySelectorAll('button').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();unlockAudio();haptic();ex.titlePick(b.dataset.p!=null?+b.dataset.p:+b.dataset.i);titleKey2='';hudKey=''}));
 }
 // Explorer's Journal menu in the cozy style.
-const KITEMS=[['Partner reserve','team'],['Wild Atlas','atlas'],['Travel routes','map'],['Rest and heal','camp'],['Field handbook','book'],['Traveler wardrobe','wardrobe'],['Settings','settings'],['Item satchel','bag'],['Quests and bounties','quests'],['Misprint Album','album'],['Save and quit','save']];
+const KITEMS=[['Partner reserve','team'],['Wild Atlas','atlas'],['Travel routes','map'],['Rest and heal','camp'],['Field handbook','book'],['Traveler wardrobe','wardrobe'],['Settings','settings'],['Item satchel','bag'],['Quests and bounties','quests'],['Shade Album','album'],['Save and quit','save']];
 const KICON=Object.assign({},RICON,{album:'<path d="M12 3c4 5 6 7.6 6 11a6 6 0 0 1-12 0c0-3.4 2-6 6-11z"/><path d="M12 20V8"/>',atlas:TICON.book,book:'<path d="M4 5c3-1 6-1 8 1 2-2 5-2 8-1v14c-3-1-6-1-8 1-2-2-5-2-8-1z"/><path d="M12 6v14"/>',save:'<path d="M5 3h11l3 3v15H5z"/><path d="M8 3v5h7V3M8 21v-7h8v7"/>'});
 let kitKey='';
 (function(){const g=$('kGrid');KITEMS.forEach(([t,ic],i)=>{const b=document.createElement('button');b.dataset.i=i;b.innerHTML=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${KICON[ic]}</svg>${t}`;
