@@ -243,7 +243,7 @@ input[type=range]{width:150px;accent-color:var(--accent)}
 #bMenu.armed .opt.canboost{box-shadow:0 0 0 2px #f2c14e}
 .bl{display:inline-flex;align-items:center;gap:5px;flex:none}.sex{display:inline-flex;line-height:0}.sex:empty{display:none}.sex svg{display:block}
 body.portrait .bmeta{flex-wrap:wrap;row-gap:2px}
-.bname{overflow:visible!important;text-overflow:clip!important;flex:none}#yHp,#bFoe .next{white-space:nowrap}
+.bname{overflow:visible!important;text-overflow:clip!important;flex:none}#yHp,#bFoe .next{white-space:nowrap}#bFoe .next{min-width:0;overflow:hidden;text-overflow:ellipsis}
 .stchip{color:#fff;font-size:.78em;padding:0 4px;line-height:1.35;display:inline-block}
 #bMenu .opt.mv .sub{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;font-size:.74em!important;line-height:1.15!important;padding-right:30px}
 #bMenu .opt.mv{padding-top:3px;padding-bottom:3px}
@@ -392,7 +392,11 @@ body.kitui #kitUI{display:block}
 #kStats{font-size:14px;color:var(--czSoft);text-align:center;line-height:1.45}#kStats b{color:var(--czGreen)}
 #kitUI .kgrid{flex:1;display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:1fr;gap:8px;min-height:0}
 #kGrid button{font:inherit;font-size:15px;display:flex;align-items:center;gap:10px;padding:0 14px;border-radius:14px;border:1.5px solid var(--czLine);background:var(--czCard);color:var(--czInk);cursor:pointer;text-align:left;min-height:0;box-shadow:0 2px 6px rgba(50,40,20,.15);-webkit-tap-highlight-color:transparent}
-#kGrid button svg{width:22px;height:22px;flex:none;color:var(--czGreen)}
+#pill{position:absolute;left:50%;transform:translateX(-50%) scale(var(--uiK,1));transform-origin:50% 0;top:calc(var(--stripT,8px) + 42px*var(--uiK,1));display:none;align-items:center;gap:10px;padding:3px 12px;border-radius:999px;background:var(--czCard);border:1.5px solid var(--czLine);color:var(--czInk);font:12.5px var(--czSerif);white-space:nowrap;pointer-events:auto;cursor:pointer;opacity:.94;box-shadow:0 2px 6px rgba(50,40,20,.22)}
+#pill.on{display:flex}#pill b{font-weight:700}#pill i{font-style:normal;color:var(--czSoft)}#pill .due{color:var(--czCoral)}#pill s{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;vertical-align:0}
+html[data-theme=hearth] #pill{border-radius:8px}
+#menu label.themeRow{flex-direction:column;align-items:flex-start;gap:8px}#menu .themeRow .themes{justify-content:flex-start}#bFoe .tchip.unk{background:#8b8478;color:#fff}#bFoe{overflow:visible}#fLook{position:absolute;top:calc(100% + 5px);right:4px;display:flex;gap:4px;align-items:center;pointer-events:none}.lchip,.cchip{font-size:.72em;line-height:1.45;padding:0 6px;border-radius:6px;font-weight:700;white-space:nowrap}.lchip:not([style*=background]){background:#f2c14e;color:#3a2a10}.lchip.shiny{box-shadow:0 0 0 1.5px #f2c14e}.cchip{background:var(--czLine);color:var(--czInk)}
+#kGrid button:last-child{grid-column:1/-1;justify-content:center}#kGrid button svg{width:22px;height:22px;flex:none;color:var(--czGreen)}
 #kGrid button.sel{background:var(--czGreen);border-color:var(--czGreen);color:var(--czCard)}#kGrid button.sel svg{color:var(--czCard)}
 body.portrait #kitUI .kbody{flex-direction:column}body.portrait #kitUI .klead{flex:0 0 auto;flex-direction:row;gap:12px;justify-content:flex-start}body.portrait #kArt{width:90px;height:90px;flex:none}
 body.portrait #kitUI .kgrid{grid-auto-rows:minmax(48px,64px);align-content:start}
@@ -426,6 +430,7 @@ html.cozy #bMenu .opt.sel,html.cozy #bMenu .opt:active{background:var(--czGreen)
  <div id="screenBox"><canvas id="screen" width="416" height="192" aria-label="Game screen"></canvas></div>
  <div id="hud" aria-live="polite">
   <div id="topStrip"><svg class="leaf" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13C3 7 7 3 13 3c0 6-4 10-10 10z" fill="#6e8c4a"/><path d="M3 13 10 6" stroke="#f7f0de" stroke-width="1.2"/></svg><span id="zone"></span><i class="sep"></i><div id="clock"><i></i><span id="clockT"></span></div><i class="sep"></i><div id="purse"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="#f0be46" stroke="#a86f1c" stroke-width="1.5"/><path d="M8 4.5v7M6 6.2h3a1.2 1.2 0 0 1 0 2.4H7a1.2 1.2 0 0 0 0 2.4h3" stroke="#a86f1c" stroke-width="1.2" fill="none"/></svg><span id="coins">0</span></div><i class="sep"></i><span id="goal"><b>&#9656;</b> <span id="task"></span></span></div>
+  <div id="pill" role="button" aria-label="Open the Misprint Album"></div>
   <div id="dock"><div id="party"></div><i class="sep"></i><button id="flask" aria-label="Use a Dew Flask"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6M10 3v5l-4.5 9.5A2 2 0 0 0 7.3 20h9.4a2 2 0 0 0 1.8-2.5L14 8V3"/><path d="M7.5 14h9"/></svg><em id="flaskN">0</em></button></div>
  </div>
  <div id="edgeTab" aria-label="Open the field menu" role="button"><svg viewBox="0 0 12 20"><path d="M8 5 4 10l4 5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
@@ -435,7 +440,7 @@ html.cozy #bMenu .opt.sel,html.cozy #bMenu .opt:active{background:var(--czGreen)
  <div id="titleUI"><div class="tcard"><svg class="tleaf" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13C3 7 7 3 13 3c0 6-4 10-10 10z" fill="currentColor"/><path d="M3 13 10 6" stroke="var(--czCard)" stroke-width="1.2"/></svg><h1>Asterra</h1><div class="tsub">The Borrowed Sky</div><div id="tBody"></div></div></div>
  <div id="battle">
   <div class="bcard" id="bYou"><div class="bhead"><span class="btag">YOU</span><span class="bname" id="yName"></span><span class="blv" id="yLv"></span></div><div class="bhp"><b id="yBar"></b></div><div class="bmeta"><span class="bl"><i class="sex" id="ySex"></i><span class="btypes" id="yType"></span><span id="ySt"></span></span><span id="yHp" style="margin-left:auto"></span><span class="pips" id="yChg" title="Charge"></span></div><div class="bxp"><b id="yXp"></b></div></div>
-  <div class="bcard" id="bFoe"><div class="bhead"><span class="btag" id="fTag">WILD</span><span class="bname" id="fName"></span><span class="blv" id="fLv"></span></div><div class="bhp"><b id="fBar"></b></div><div class="bmeta"><span class="next" id="fNext"></span><span class="pips" id="fTeam"></span><span class="bl" style="margin-right:auto"><i class="sex" id="fSex"></i><span class="btypes" id="fType"></span><span id="fSt"></span></span></div></div>
+  <div class="bcard" id="bFoe"><div class="bhead"><span class="btag" id="fTag">WILD</span><span class="bname" id="fName"></span><span id="fLook"></span><span class="blv" id="fLv"></span></div><div class="bhp"><b id="fBar"></b></div><div class="bmeta"><span class="next" id="fNext"></span><span class="pips" id="fTeam"></span><span class="bl" style="margin-right:auto"><i class="sex" id="fSex"></i><span class="btypes" id="fType"></span><span id="fSt"></span></span></div></div>
   <div id="bDbl"></div>
   <div id="bLog" aria-live="polite"></div>
   <div id="bMenu"></div>
@@ -468,10 +473,11 @@ html.cozy #bMenu .opt.sel,html.cozy #bMenu .opt:active{background:var(--czGreen)
   </div>
   <div class="pane on" id="tGame">
    <label class="opt">Volume <span class="rng"><input type="range" id="volume" min="0" max="100" step="5" value="100"><b id="volumeVal">100%</b></span></label>
+   <label class="opt"><span>Sound effects<span class="small d">Taps, hits, captures and the misprint chime</span></span><input type="checkbox" id="sfx" checked></label>
    <label class="opt"><span>Guiding arrow<span class="small d">A small arrow around your character that points to your next objective</span></span><input type="checkbox" data-gfx="arrow"></label>
    <label class="opt">Arrow size <span class="rng"><input type="range" id="arrowSize" min="25" max="200" step="5" value="100"><b id="arrowSizeVal">100%</b></span></label>
    <label class="opt"><span>Arrow colour</span><span class="swatches" id="arrowSw"><button data-c="#ffd65c" style="background:#ffd65c" aria-label="Gold"></button><button data-c="#ffffff" style="background:#ffffff" aria-label="White"></button><button data-c="#5ce1ff" style="background:#5ce1ff" aria-label="Cyan"></button><button data-c="#8cff6a" style="background:#8cff6a" aria-label="Lime"></button><button data-c="#ff7ab8" style="background:#ff7ab8" aria-label="Pink"></button><button data-c="#ff5a4e" style="background:#ff5a4e" aria-label="Red"></button><button data-c="#b48cff" style="background:#b48cff" aria-label="Purple"></button><input type="color" id="arrowPick" value="#ffd65c" aria-label="Custom colour"></span></label>
-   <label class="opt"><span>UI theme<span class="small d">Colours for the menus, ring, dock and title</span></span><span class="themes" id="themeSw"><button data-t="hearth">Hearth</button><button data-t="meadow">Meadow</button><button data-t="dusk">Dusk</button><button data-t="seaglass">Sea glass</button><button data-t="ember">Ember</button><button data-t="custom">Custom</button><button data-t="classic">Classic</button></span></label>
+   <label class="opt themeRow"><span>UI theme<span class="small d">Colours for the menus, ring, dock and title</span></span><span class="themes" id="themeSw"><button data-t="hearth">Hearth</button><button data-t="meadow">Meadow</button><button data-t="dusk">Dusk</button><button data-t="seaglass">Sea glass</button><button data-t="ember">Ember</button><button data-t="custom">Custom</button><button data-t="classic">Classic</button></span></label>
    <div class="opt cust"><span>Custom colours<span class="small d">Pick any colour to switch to your own theme</span></span><span class="cpicks" id="customSw"></span></div>
    <label class="opt"><span>Area name banner<span class="small d">The name card when you enter a new area</span></span><input type="checkbox" data-gfx="banner"></label>
    <label class="opt">Vibrate on press (Android) <input type="checkbox" id="haptic" checked></label>
