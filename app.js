@@ -272,9 +272,10 @@ function dblCards(b){
   return `<div class="${cls}" data-u="${u}"><div class="dh"><span class="bname">${esc(d.name||'—')}</span><i class="sex">${sexIcon(d.sex)}</i>${stChip(d.st)}<span class="blv">Lv ${d.lv}</span></div><div class="bhp"><b style="width:${f*100}%;background:${hpCol(f)}"></b></div>${mine?`<div class="dm"><span>HP ${d.hp}/${d.mx}</span><span class="pips">${[0,1,2].map(i=>`<i class="${i<d.chg?'on':''}"></i>`).join('')}</span></div>`:''}</div>`};
  box.innerHTML=`<div class="dcol l">${card(0)}${card(1)}</div><div class="dcol r">${card(2)}${card(3)}</div>`;
 }
+let battleMenuNow=-1;
 function updateBattle(){
- const b=readBattle();document.body.classList.toggle('battle',!!b);if(!b){battleKey='';return}
- const key=JSON.stringify(b);if(key===battleKey)return;battleKey=key;
+ const b=readBattle();document.body.classList.toggle('battle',!!b);if(!b){battleKey='';battleMenuNow=-1;return}
+ const key=JSON.stringify(b);if(key===battleKey)return;battleKey=key;battleMenuNow=b.menu;
  document.body.classList.toggle('dbl',!!b.dbl);if(b.dbl)dblCards(b);else{
  $('yName').textContent=b.leadName;$('ySex').innerHTML=sexIcon(b.yGender);$('ySt').innerHTML=stChip(b.myStatus);{const t=ex.types?ex.types(b.lead):0,a=t>>4,c=t&15;$('yType').innerHTML=t?chip(a)+(c!==a?' '+chip(c):''):''}$('yLv').textContent='Lv '+b.lv;
  const yf=b.hpMax?b.hp/b.hpMax:0;Object.assign($('yBar').style,{width:yf*100+'%',background:hpCol(yf)});
@@ -284,7 +285,7 @@ function updateBattle(){
  const ff=b.fmax?b.fhp/b.fmax:0;Object.assign($('fBar').style,{width:ff*100+'%',background:hpCol(ff)});
  $('fType').innerHTML=b.known?chip(b.t1)+(b.t2!==b.t1?' '+chip(b.t2):''):'<span class="tchip unk" title="Beat one to learn its type">???</span>';
  $('fTeam').innerHTML=b.foeCount>1?Array.from({length:b.foeCount},(_,i)=>`<i class="${i>=b.foeIndex?'on':''}"></i>`).join(''):'';
- const nx=$('fNext');nx.textContent=b.phase===3?'Trained foe':b.phase===1?'Next: HEAVY hit':b.phase===2?'Next: resting':'Next: quick hit';nx.className='next'+(b.phase===1?' heavy':'');
+ const nx=$('fNext');nx.textContent=b.phase===3?'Trained foe':b.phase===1?'Next: HEAVY hit':b.phase===2?'Next: resting':'Next: quick hit';if(innerHeight<480)nx.textContent=nx.textContent.replace('Next: ','');nx.className='next'+(b.phase===1?' heavy':'');
  }
  if($('bLog').textContent!==b.log){$('bLog').textContent=b.log;requestAnimationFrame(placeBattleBack)}
  const m=$('bMenu'),grid=b.menu===1||b.menu===3||b.menu===4||b.menu===7||b.menu===8?'g2':'g3';m.classList.remove('g2','g3');m.classList.add(grid);
@@ -316,17 +317,27 @@ function placeBattleBack(){const bb=$('bBack'),r=$('bMenu').getBoundingClientRec
    for(let k=1;k>.6&&lg.scrollHeight>lg.clientHeight+1;k-=.08)lg.style.fontSize=k.toFixed(2)+'em';}
   else if(r.width)Object.assign(lg.style,{position:'fixed',left:Math.round(r.left)+'px',width:Math.round(r.width)+'px',boxSizing:'border-box',top:'auto',bottom:Math.round(innerHeight-r.top+6)+'px',transform:'none',fontSize:'',height:'',display:'',minHeight:''});}
  if(!r.width)return;
- bb.style.left=Math.round(r.right+6)+'px';bb.style.top=Math.round(r.top)+'px';bb.style.height=Math.round(r.height)+'px';}
-$('bDbl').addEventListener('pointerdown',e=>{const c=e.target.closest('.dcard.foe.pick');if(!c||!ex)return;e.preventDefault();unlockAudio();haptic();ex.battleTap(+c.dataset.u-2)});
-$('bBack').addEventListener('pointerdown',e=>{if(!ex)return;e.preventDefault();e.stopPropagation();unlockAudio();haptic();ex.battleTap(-2)});
-// Moves: drag a move upward (like a keyboard key's alternate) to overcharge it.
-let boostDrag=null;
-$('bMenu').addEventListener('pointerdown',e=>{const el=e.target.closest('.opt');if(!el||!ex)return;e.preventDefault();unlockAudio();haptic();
- if(el.classList.contains('canboost')){boostDrag={el,id:e.pointerId,y:e.clientY,on:false};try{el.setPointerCapture(e.pointerId)}catch(_){}return}
- ex.battleTap(+el.dataset.i)});
-addEventListener('pointermove',e=>{const d=boostDrag;if(!d||d.id!==e.pointerId)return;const on=d.y-e.clientY>26;if(on!==d.on){d.on=on;d.el.classList.toggle('boosting',on);if(on)haptic()}});
-for(const ty of ['pointerup','pointercancel'])addEventListener(ty,e=>{const d=boostDrag;if(!d||d.id!==e.pointerId)return;boostDrag=null;d.el.classList.remove('boosting');
- if(ty==='pointerup'&&ex){if(d.on)ex.battleBoost(+d.el.dataset.i);else ex.battleTap(+d.el.dataset.i)}});
+ // Upright phones: a full-width Back bar under the options.
+ if(document.body.classList.contains('portrait')){Object.assign(bb.style,{left:Math.round(r.left)+'px',top:Math.round(r.bottom+8)+'px',width:Math.round(r.width)+'px',height:'44px'});return}
+ bb.style.width='';bb.style.left=Math.round(r.right+6)+'px';bb.style.top=Math.round(r.top)+'px';bb.style.height=Math.round(r.height)+'px';}
+// Every battle button acts when the finger lifts. Dragging down first cancels it, and dragging a move up
+// (like a keyboard key's alternate) overcharges it. The button is looked up again on each use, because
+// the menu may be redrawn while it is held.
+let press=null;
+const pressEl=()=>press&&(press.el.isConnected?press.el:press.find());
+function pressLook(state){const el=pressEl();if(el){el.classList.toggle('boosting',state===1);el.classList.toggle('cancelling',state===-1)}}
+function pressStart(e,el,find,fire,boost){if(press)pressLook(0);e.preventDefault();unlockAudio();haptic();
+ // Near the bottom edge there is less room to drag, so less is asked for.
+ press={el,find,fire,boost,id:e.pointerId,y:e.clientY,down:Math.max(10,Math.min(24,(innerHeight-e.clientY)*.5)),state:0,menu:battleMenuNow};try{el.setPointerCapture(e.pointerId)}catch(_){}}
+$('bDbl').addEventListener('pointerdown',e=>{const c=e.target.closest('.dcard.foe.pick');if(!c||!ex)return;const u=c.dataset.u;
+ pressStart(e,c,()=>$('bDbl').querySelector(`.pick[data-u="${u}"]`),()=>ex.battleTap(+u-2))});
+$('bBack').addEventListener('pointerdown',e=>{if(!ex)return;e.stopPropagation();pressStart(e,$('bBack'),()=>$('bBack'),()=>ex.battleTap(-2))});
+$('bMenu').addEventListener('pointerdown',e=>{const el=e.target.closest('.opt');if(!el||!ex)return;const i=el.dataset.i;
+ pressStart(e,el,()=>$('bMenu').querySelector(`.opt[data-i="${i}"]`),()=>ex.battleTap(+i),el.classList.contains('canboost')?()=>ex.battleBoost(+i):null)});
+addEventListener('pointermove',e=>{if(!press||press.id!==e.pointerId)return;const dy=e.clientY-press.y,state=dy>press.down?-1:press.boost&&dy<-26?1:0;
+ if(state!==press.state){press.state=state;if(state)haptic()}pressLook(state)});
+for(const ty of ['pointerup','pointercancel'])addEventListener(ty,e=>{const h=press;if(!h||h.id!==e.pointerId)return;pressLook(0);press=null;
+ if(ty!=='pointerup'||!ex||h.state<0||h.menu!==battleMenuNow)return;(h.state>0?h.boost:h.fire)()});
 
 // ---------- full-resolution Terra art ----------
 const arts=new Map(),variants=new Map(),artPending=new Set();let artQueue=[],artBusy=0;const wanted=new Set();const ART_MAX=364;
@@ -472,6 +483,7 @@ addEventListener('pointerdown',e=>{if(e.button>0||!document.body.classList.conta
 addEventListener('pointermove',e=>{const g=gest.get(e.pointerId);if(g)gestureMove(g,e.clientX,e.clientY,e.timeStamp)},{passive:true});
 const pad=$('pad');
 pad.addEventListener('pointerdown',e=>{if(e.target.closest('#menuBtn'))return;
+ if(e.target.closest('#backBtn')&&battleMenuNow>=0){pressStart(e,$('backBtn'),()=>$('backBtn'),()=>{latched|=BIT.B});return}
  if(e.target.closest('#backBtn')){e.preventDefault();latched|=BIT.B;haptic();return}
 e.preventDefault();unlockAudio();touchMap.set(e.pointerId,bitsAt(e.clientX,e.clientY));refreshTouch()},{passive:false});
 addEventListener('pointermove',e=>{if(!touchMap.has(e.pointerId))return;touchMap.set(e.pointerId,bitsAt(e.clientX,e.clientY));refreshTouch()});

@@ -73,7 +73,7 @@ body.touchmenu #pad>.ctl:not(#menuBtn){display:none}
 #bBack{display:none;position:fixed;pointer-events:auto;align-items:center;justify-content:center;padding:0;width:calc(44px*var(--hs,1));box-sizing:border-box}
 #bBack.off{opacity:.4}
 body.landscape.touchmenu #bMenu{left:auto;right:calc(var(--gr,0px) + 24px + 44px*var(--hs,1));transform:none;bottom:calc(var(--sb,0px) + 18px)}
-body.landscape.touchmenu.battle #bBack{display:flex}body.landscape.touchmenu.battle #backBtn{display:none}
+body.landscape.touchmenu.battle #bBack{display:flex}body.portrait.touchmenu.battle #bBack:not(.off){display:flex}body.portrait.touchmenu.battle #backBtn{display:none}body.landscape.touchmenu.battle #backBtn{display:none}
 
 /* HUD widgets (field and rooms) */
 #hud{position:absolute;inset:0;pointer-events:none;display:none;font-size:calc(12px*var(--hs,1))}
@@ -239,6 +239,8 @@ input[type=range]{width:150px;accent-color:var(--accent)}
 #bMenu .boost{position:absolute;top:0;left:50%;transform:translateX(-50%);font-size:.75em;line-height:1;opacity:.5;font-family:system-ui,sans-serif}
 #bMenu .opt.boosting{overflow:visible;transform:translateY(-10px);box-shadow:0 0 0 3px #f2c14e,0 6px 14px rgba(0,0,0,.35)}
 #bMenu .opt.boosting .boost,#bMenu.armed .opt.canboost .boost{opacity:1;color:#f2a20c}
+#bMenu .opt.cancelling,#bBack.cancelling,#backBtn.cancelling,#bDbl .cancelling{overflow:visible;transform:translateY(5px);opacity:.75;box-shadow:0 0 0 2px var(--czInk,#444)!important}
+.cancelling::before{content:"CANCEL";position:absolute;left:50%;top:-24px;transform:translateX(-50%);white-space:nowrap;font-size:12px;font-weight:700;line-height:1.4;background:#3a2a20;color:#fff;padding:2px 8px;border-radius:6px;z-index:3}#bDbl .cancelling::before{top:auto;bottom:-22px}
 #bMenu .opt.boosting::before{content:"OVERCHARGE +20%";position:absolute;left:50%;top:-22px;transform:translateX(-50%);white-space:nowrap;font-size:.72em;background:#f2c14e;color:#3a2a10;padding:2px 6px;border-radius:6px}
 #bMenu.armed .opt.canboost{box-shadow:0 0 0 2px #f2c14e}
 .bl{display:inline-flex;align-items:center;gap:5px;flex:none}.sex{display:inline-flex;line-height:0}.sex:empty{display:none}.sex svg{display:block}
