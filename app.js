@@ -676,6 +676,8 @@ function restore(bytes){
  // DS saves start with the magic number of a slot record; check either slot.
  const ok=[0,256,1024].some(o=>d[o]|d[o+1]|d[o+2]|d[o+3]);
  if(!ok){toast('No Avelune save found in that file');return}
+ // A restored save is the newest one, so an older cloud copy must not replace it on the restart.
+ clearTimeout(cloudTimer);cloudQueued=null;store.set(SAVE_TIME,String(Date.now()));
  store.set(SAVE_KEY,b64(d));toast('Save restored. Restarting');setTimeout(()=>location.reload(),700);
 }
 $('pickSave').addEventListener('click',()=>$('saveFile').click());
