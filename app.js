@@ -1,7 +1,7 @@
 {
 'use strict';
 const BIT={A:1,B:2,SELECT:4,START:8,RIGHT:16,LEFT:32,UP:64,DOWN:128,R:256,L:512};
-const SAVE_TIME='asterra.saveTime.v1',CLOUD_SYNCED='asterra.cloudSynced.v1',SAVE_KEY='asterra.save.v1',PREF_KEY='asterra.prefs.v1',SAVE_BYTES=4096;
+const SAVE_TIME='asterra.saveTime.v1',CLOUD_SYNCED='asterra.cloudSynced.v1',SAVE_KEY='asterra.save.v1',PREF_KEY='asterra.prefs.v1',SAVE_BYTES=8192;
 const $=id=>document.getElementById(id);
 const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v);return true}catch(e){return false}}};
 let prefs={volume:100,fps:0,opacity:70,haptic:true,hideTouch:false,touchMenus:true,uiWorld:100,uiBattle:100,arrowSize:100};
@@ -215,7 +215,7 @@ function updateHud(){
  $('zone').textContent=h.zoneName;$('task').textContent=h.task;
  $('party').innerHTML=h.party.map((id,i)=>{if(!id)return '<div class="slot empty"></div>';
   const f=h.mx[i]?Math.max(0,h.hp[i])/h.mx[i]:0,c=f>.5?'#76d684':f>.2?'#f0cc5c':'#e0607a';
-  return `<div data-i="${i}" class="slot${id===h.lead?' lead':''}${h.hp[i]<=0?' out':''}">${iconImg(id,h.look[i])}<i><b style="width:${Math.round(f*100)}%;background:${c}"></b></i>${tbar(id)}</div>`}).join('');
+  return `<div data-i="${i}" class="slot${i===0?' lead':''}${h.hp[i]<=0?' out':''}">${iconImg(id,h.look[i])}<i><b style="width:${Math.round(f*100)}%;background:${c}"></b></i>${tbar(id)}</div>`}).join('');
  placeHud(h);updatePill(h);
 }
 // Lures: a small pill under the top strip. Chain: a small counter at the bottom right. Tapping the pill opens the Shade Album.
@@ -310,7 +310,7 @@ function updateBattle(){
    if(b.menu===1){cls+=' mv';extra=`<span class="stripe" style="background:${TCOL[o.type]||'#888'}"></span>`;
     if(o.mul){cls+=' hasmul';extra+=o.mul<0?'<span class="mul mu">?</span>':`<span class="mul m${o.mul}">${MULS[o.mul]}</span>`}
     if(o.cost)sub+=`<span class="cost">${'<i></i>'.repeat(o.cost)}</span>`;if(o.useMax)extra+=`<span class="uses${o.use?o.use*4<=o.useMax?' low':'':' out'}">${o.use}/${o.useMax}</span>`;if(o.id){cls+=' canboost';extra+='<span class="boost">⇡</span>'}}
-   if(b.menu===4&&o.id){cls+=' mon';extra=iconImg(o.id,ex.lookOf?ex.lookOf(o.id):0);
+   if(b.menu===4&&o.id){cls+=' mon';extra=iconImg(ex.speciesOf(o.id),ex.lookOf(o.id));
     if(o.mul>0)sub+=` <i style="display:inline-block;width:28px;height:4px;border-radius:2px;background:rgba(255,255,255,.18);vertical-align:middle;overflow:hidden"><b style="display:block;height:100%;width:${Math.round(100*o.cost/o.mul)}%;background:${hpCol(o.cost/o.mul)}"></b></i>`}
    const tl=b.menu===4&&o.id?tbar(o.id):'';
    return `<div class="${cls}" data-i="${i}">${extra}<span class="on1">${esc(o.label||'—')}${tl}</span>${sub?`<span class="sub">${sub}</span>`:''}</div>`}).join('');
