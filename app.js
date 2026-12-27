@@ -1,7 +1,7 @@
 {
 'use strict';
 const BIT={A:1,B:2,SELECT:4,START:8,RIGHT:16,LEFT:32,UP:64,DOWN:128,R:256,L:512};
-const SAVE_TIME='asterra.saveTime.v1',CLOUD_SYNCED='asterra.cloudSynced.v1',SAVE_KEY='asterra.save.v1',PREF_KEY='asterra.prefs.v1',SAVE_BYTES=8192;
+const SAVE_TIME='asterra.saveTime.v1',CLOUD_SYNCED='asterra.cloudSynced.v1',SAVE_KEY='asterra.save.v1',PREF_KEY='asterra.prefs.v1',SAVE_BYTES=14112;
 const $=id=>document.getElementById(id);
 const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v);return true}catch(e){return false}}};
 let prefs={volume:100,fps:0,opacity:70,haptic:true,hideTouch:false,touchMenus:true,uiWorld:100,uiBattle:100,arrowSize:100};
