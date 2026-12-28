@@ -127,6 +127,10 @@ function pxSet(k){
  const edge=mixC(line,ink,.5),up={line:edge,hi:mixC(card,W,.75),face:card,lo:card2,lip},gold=[242,193,78];
  r={'--pxCard':pxSlab(k,up,2),'--pxBtn':pxSlab(k,up,3),
   '--pxSel':pxSlab(k,{line:mixC(mainLip,ink,.45),hi:mixC(main,W,.35),face:main,lo:mixC(main,mainLip,.45),lip:mainLip},3),
+  '--pxDisc':pxDisc(k,up),'--pxDiscOn':pxDisc(k,{line:mixC(mainLip,ink,.45),hi:mixC(main,W,.35),face:main,lo:mixC(main,mainLip,.45),lip:mainLip}),
+  '--pxLead':pxSlab(k,{...up,line:mixC(mainLip,ink,.3),hi:main,lo:main,lip:mainLip},2),
+  '--pxGreen':pxSlab(k,{line:mixC(v('--czGreenLip'),ink,.45),hi:mixC(v('--czLeaf'),W,.4),face:v('--czLeaf'),lo:mixC(v('--czLeaf'),v('--czGreenLip'),.45),lip:v('--czGreenLip')},3),
+  '--pxCheck':pxImage(10,8,k,(x,y)=>['........XX','.......XXX','......XXX.','XX...XXX..','XXX.XXX...','.XXXXX....','..XXX.....','...X......'][y][x]==='X'?W:null),
   '--pxTurn':pxSlab(k,{...up,line:mixC(gold,ink,.3),hi:gold,lo:gold},2),
   '--pxAim':pxSlab(k,{line:mixC(gold,ink,.3),hi:gold,face:mixC(card,gold,.3),lo:gold,lip:gold},2),
   '--pxGem':pxImage(8,8,k,(x,y)=>{const c=(y===0||y===7)?1:0;if(x<c||x>7-c)return null;if(!x||!y||x===7||y===7)return mixC(mainLip,ink,.45);
@@ -135,13 +139,45 @@ function pxSet(k){
 // world and battle: the size in CSS pixels of one art pixel for the frame and for the battle widgets.
 function pixelSkin(world,battle){
  if(world)pxSizes=[world,battle];if(!pxSizes)return;const D=window.devicePixelRatio||1,on=prefs.uiTheme!=='classic';document.documentElement.classList.toggle('px',on);
- for(const [el,want] of [[document.documentElement,pxSizes[0]],[$('battle'),pxSizes[1]]]){const k=Math.max(1,Math.round(want*D));
-  el.style.setProperty('--u',k/D+'px');el.style.setProperty('--u2',Math.max(1,Math.ceil(k*.7))/D+'px');   // --u2: the smaller letters
+ const wk=(prefs.uiWorld||100)/100;
+ for(const [el,want] of [[document.documentElement,pxSizes[0]],[$('battle'),pxSizes[1]],...['topStrip','pill','chainTag','dock','edgeTab','ring'].map(i=>[$(i),pxSizes[0]*(i==='topStrip'&&document.body.classList.contains('portrait')?.75:.9)*wk])]){const k=Math.max(1,Math.round(want*D));
+  el.style.setProperty('--u',k/D+'px');el.style.setProperty('--u3',Math.max(1,Math.min(k-1,Math.floor(1.05*D*wk)))/D+'px');el.style.setProperty('--u2',Math.max(1,Math.ceil(k*.7))/D+'px');   // --u2: the smaller letters
   if(on){const r=pxSet(k);for(const n in r)el.style.setProperty(n,r[n]);for(const [n,q] of [['--pxS',4*k]])el.style.setProperty(n,q)}}}
+// A round button (A and B): the same outline, light edge and lip as the slabs, on a pixel circle.
+function pxDisc(k,o){const n=Math.max(12,Math.round(64*(window.devicePixelRatio||1)/k)),b=n-3,r=b/2,inn=(x,y,q)=>(x+.5-r)**2+(y+.5-r)**2<=(r-q)**2;
+ return pxImage(n,n,k,(x,y)=>{if(inn(x,y,0))return !inn(x,y,1)?o.line:!inn(x,y-1,1)?o.hi:!inn(x,y+1,1)?o.lo:o.face;if(inn(x,y-3,0))return inn(x,y-2,1)&&!0?o.lip:o.line;return null})}
 // Icons drawn from rows of pixels.
 const pxIcon=rows=>{let d='';rows.forEach((r,y)=>{for(let x=0;x<r.length;x++)if(r[x]==='X'){const s=x;while(r[x]==='X')x++;d+=`M${s} ${y}h${x-s}v1h${s-x}z`}});
  return `<svg class="pxi" viewBox="0 0 ${rows[0].length} ${rows.length}" shape-rendering="crispEdges" fill="currentColor" style="width:calc(${rows[0].length}*var(--u,1.5px));height:calc(${rows.length}*var(--u,1.5px))" aria-hidden="true"><path d="${d}"/></svg>`};
 pxReady=true;
+const PXI={
+ team:['...XX........','..XXXX..XX...','..XXXX.XXXX..','..XXXX.XXXX..','...XX...XX...','.............','..XXXX.XXXX..','.XXXXXX.XXXX.','.XXXXXX.XXXX.','.XXXXXX.XXXX.'],
+ bag:['....XXXX....','...XX..XX...','...X....X...','.XXXXXXXXXX.','.XXXXXXXXXX.','.X........X.','.XXXX..XXXX.','.XXXX..XXXX.','.XXXXXXXXXX.','.XXXXXXXXXX.','..XXXXXXXX..'],
+ map:['.XX......XX.','X..XX..XX..X','X..X.XX.X..X','X..X.X..X..X','X..X.X..X..X','X..X.X..X..X','X..X.X..X..X','X..X.X..X..X','X..X.XX.X..X','X.XX....XX.X','.X........X.'],
+ quests:['XXXXXXX...','X.....XX..','X.....XXX.','X..XX...X.','X..XX...X.','X..XX...X.','X..XX...X.','X.......X.','X..XX...X.','X..XX...X.','X.......X.','XXXXXXXXX.'],
+ album:['....XX....','....XX....','...XXXX...','..XXXXXX..','..XXXXXX..','.XXXXXXXX.','.X.XXXXXX.','.X.XXXXXX.','.XX.XXXXX.','..XXXXXX..','...XXXX...'],
+ camp:['.....XX.....','.....XX.....','....XXXX....','....XXXX....','...XXXXXX...','...XX..XX...','..XXX..XXX..','..XX....XX..','.XXX....XXX.','.XX......XX.','XXXXXXXXXXXX'],
+ wardrobe:['..XX....XX..','.XXXX..XXXX.','XXXXXXXXXXXX','XXXXXXXXXXXX','XX.XXXXXX.XX','...XXXXXX...','...XXXXXX...','...XXXXXX...','...XXXXXX...','...XXXXXX...','...XXXXXX...'],
+ settings:['....XXX....','.XX.XXX.XX.','.XXXXXXXXX.','..XXXXXXX..','XXXX...XXXX','XXX.....XXX','XXXX...XXXX','..XXXXXXX..','.XXXXXXXXX.','.XX.XXX.XX.','....XXX....'],
+ play:['XX.......','XXXX.....','XXXXXX...','XXXXXXXX.','XXXXXXXXX','XXXXXXXX.','XXXXXX...','XXXX.....','XX.......'],
+ spark:['.....X.....','.....X.....','....XXX....','....XXX....','..XXXXXXX..','XXXXXXXXXXX','..XXXXXXX..','....XXX....','....XXX....','.....X.....','.....X.....'],
+ atlas:['.XXXXXXXXX','XX.......X','XX.......X','XX..XXX..X','XX.......X','XX.......X','XX.......X','XX.......X','XXXXXXXXXX','X........X','XXXXXXXXXX'],
+ book:['.XXXX..XXXX.','X....XX....X','X....XX....X','X.XX.XX.XX.X','X....XX....X','X.XX.XX.XX.X','X....XX....X','X....XX....X','XXXX.XX.XXXX','....XXXX....'],
+ save:['XXXXXXXXX..','XXX....XXX.','XXX....XXXX','XXX....XXXX','XXXXXXXXXXX','XXXXXXXXXXX','XX.......XX','XX.......XX','XX.......XX','XX.......XX','XXXXXXXXXXX'],
+ flask:['..XXXXXX..','...X..X...','...X..X...','...X..X...','...X..X...','..X....X..','..X....X..','.XXXXXXXX.','.XXXXXXXX.','XXXXXXXXXX','XXXXXXXXXX','.XXXXXXXX.'],
+ leaf:['......XXXX','...XXXXXXX','..XXXXXX.X','.XXXXXX.XX','.XXXXX.XXX','.XXXX.XXX.','.XXX.XXXX.','.XX.XXXX..','.X.XXX....','X.........'],
+ coin:['..XXXX..','.X....X.','X..XX..X','X.X....X','X.X....X','X..XX..X','.X....X.','..XXXX..'],
+ gifts:['..XX...XX..','.X..X.X..X.','.X...X...X.','..XXXXXXX..','XXXXX.XXXXX','XXXXX.XXXXX','...........','.XXXX.XXXX.','.XXXX.XXXX.','.XXXX.XXXX.','.XXXX.XXXX.','.XXXX.XXXX.'],
+ up:['...X...','..XXX..','.XXXXX.','XXXXXXX']};
+PXI.atlasTitle=PXI.atlas;
+const pxI=k=>PXI[k]?pxIcon(PXI[k]):'';
+for(const e of document.querySelectorAll('.lleaf,.tleaf,#topStrip .leaf'))e.insertAdjacentHTML('afterend',pxI('leaf').replace('"pxi"','"pxi leafpx"'));
+document.querySelector('#purse svg').insertAdjacentHTML('afterend',pxI('coin'));
+$('flask').insertAdjacentHTML('beforeend',pxI('flask'));
+$('edgeTab').insertAdjacentHTML('beforeend',pxIcon(['....XX','...XXX','..XXX.','.XXX..','XXX...','.XXX..','..XXX.','...XXX','....XX']));
+$('backBtn').insertAdjacentHTML('afterbegin',pxIcon(['....XX','...XXX','..XXX.','.XXX..','XXX...','.XXX..','..XXX.','...XXX','....XX']));
+document.querySelector('#dpad .base').insertAdjacentHTML('afterend','<path class="basepx" d="M56 2h38v4h4v4h4v38h38v4h4v4h4v38h-4v4h-4v4h-38v38h-4v4h-4v4h-38v-4h-4v-4h-4v-38h-38v-4h-4v-4h-4v-38h4v-4h4v-4h38v-38h4v-4h4z"/>');
+for(const k of 'udlr')document.querySelector('#dpad i.'+k).innerHTML=pxI('up');
 $('bBack').insertAdjacentHTML('beforeend',pxIcon(['.....XX','....XXX','...XXXX','..XXXX.','.XXXX..','XXXX...','XXX....','XXXX...','.XXXX..','..XXXX.','...XXXX','....XXX','.....XX']));
 $('menuBtn').insertAdjacentHTML('beforeend',pxIcon(['XXXXXXXXXX','XXXXXXXXXX','..........','XXXXXXXXXX','XXXXXXXXXX','..........','XXXXXXXXXX','XXXXXXXXXX']));
 // Sharp scaling: nearest-neighbour to a whole multiple, then a smooth fit to the screen.
@@ -199,8 +235,56 @@ function paint(){
 const c555=c=>`rgb(${(c&31)*255/31|0},${((c>>5)&31)*255/31|0},${((c>>10)&31)*255/31|0})`;
 const mix555=(a,b,t)=>{const r=v=>[(v&31)*255/31,((v>>5)&31)*255/31,((v>>10)&31)*255/31],A=r(a),B=r(b);return `rgb(${A.map((v,i)=>v+(B[i]-v)*t|0).join(',')})`};
 let cozyFont='';
+const arr555=c=>[(c&31)*255/31|0,((c>>5)&31)*255/31|0,((c>>10)&31)*255/31|0];
+// The game's own menus and message boxes in pixel art: the same list of panels, buttons, tags and
+// words, drawn on whole screen pixels. k is one art pixel, about one pixel of the game's picture.
+function drawPixelUI(n){
+ const sx=canvas.width/416,sy=canvas.height/192,dv=new DataView(mem.buffer,ex.uiList(),n*20),px=img&&img.data,k=Math.max(1,Math.round(sy)),R=Math.round;
+ const css=a=>`rgb(${a[0]|0},${a[1]|0},${a[2]|0})`,W3=[255,255,255],K3=[0,0,0],lum=a=>a[0]*.3+a[1]*.59+a[2]*.11;
+ const cs=getComputedStyle(document.documentElement),ink=pxHex(cs.getPropertyValue('--czInk')),redLip=pxHex(cs.getPropertyValue('--czRedLip'));
+ const sample=(x,y)=>{x=Math.max(0,Math.min(415,x|0));y=Math.max(0,Math.min(191,y|0));const o=(y*416+x)*4;return px?[px[o],px[o+1],px[o+2]]:K3};
+ const box=(c,x,y,w,h)=>{ctx.fillStyle=css(c);ctx.fillRect(x,y,w,h)};
+ // the outline of a slab with stepped corners, and the cells outside the steps
+ const ring=(c,X,Y,W,H,u)=>{box(c,X+2*u,Y,W-4*u,u);box(c,X+2*u,Y+H-u,W-4*u,u);box(c,X,Y+2*u,u,H-4*u);box(c,X+W-u,Y+2*u,u,H-4*u);for(const [a,b] of [[X+u,Y+u],[X+W-2*u,Y+u],[X+u,Y+H-2*u],[X+W-2*u,Y+H-2*u]])box(c,a,b,u,u)};
+ const steps=(c,X,Y,W,H,u)=>{for(const [a,b,f,g] of [[X,Y,1,1],[X+W,Y,-1,1],[X,Y+H,1,-1],[X+W,Y+H,-1,-1]]){box(c,f>0?a:a-2*u,g>0?b:b-u,2*u,u);box(c,f>0?a:a-u,g>0?b+u:b-2*u,u,u)}};
+ const fill=(c,X,Y,W,H,u)=>{box(c,X+2*u,Y,W-4*u,H);box(c,X+u,Y+u,W-2*u,H-2*u);box(c,X,Y+2*u,W,H-4*u)};
+ const word=(t,want,lim)=>{let q=Math.max(1,want);for(;;){ctx.font=`${q*10}px "Avelune Pixel",ui-monospace,monospace`;const m=ctx.measureText(t).width;if(m<=lim||q<=Math.max(1,want*.5))return [q,m];q--}};
+ ctx.save();ctx.textBaseline='alphabetic';ctx.textAlign='left';
+ // Words stay inside their panel, and lines of one paragraph share one letter size.
+ const item=i=>{const o=i*20;return {kind:dv.getInt16(o,true),x:dv.getInt16(o+2,true),y:dv.getInt16(o+4,true),w:dv.getInt16(o+6,true),h:dv.getInt16(o+8,true),fl:dv.getInt16(o+10,true)}};
+ const panels=[],para=new Map(),lims=[];
+ for(let i=0;i<n;i++){const a=item(i);if(a.kind===5){panels.push(a);continue}if(a.kind>1)continue;
+  let room=a.w*1.12+3,key='';
+  if(!(a.fl&5)){let best=null;for(const q of panels)if(a.x>=q.x&&a.x<q.x+q.w&&a.y>=q.y-2&&a.y<q.y+q.h&&(!best||q.w*q.h<=best.w*best.h))best=q;if(best){let edge=best.x+best.w-3;for(let j=0;j<n;j++){const z=item(j);if(z.kind<2&&!(z.fl&5)&&z.x>a.x+4&&Math.abs(z.y-a.y)<5)edge=Math.min(edge,z.x-3)}room=Math.min(a.w*1.3+3,edge-a.x);key=[best.x,best.y,a.x,a.kind].join()}}
+  lims[i]=[room*sx,key];if(key){const t=cstr(dv.getUint32(i*20+16,true));const q=word(t,a.kind===1?R(k*1.35):k,room*sx)[0];para.set(key,Math.min(para.get(key)||99,q))}}
+ for(let i=0;i<n;i++){const o=i*20,kind=dv.getInt16(o,true),x=dv.getInt16(o+2,true),y=dv.getInt16(o+4,true),w=dv.getInt16(o+6,true),h=dv.getInt16(o+8,true),fl=dv.getInt16(o+10,true),col=dv.getUint16(o+12,true),aux=dv.getUint16(o+14,true),tp=dv.getUint32(o+16,true);
+  const X=R(x*sx),Y=R(y*sy),W=R((x+w)*sx)-X,H=R((y+h)*sy)-Y,u=Math.max(1,Math.min(k,Math.floor(Math.min(W,H)/7)));
+  if(kind===5){
+   const out=x>3?sample(x-3,y+(h>>1)):sample(x+w+3,y+(h>>1)),face=arr555(col),line=fl&0x100?arr555(aux):mixC(mixC(arr555(aux),face,.3),ink,.25);
+   steps(out,X,Y,W,H,u);ring(line,X,Y,W,H,u);if(fl&0x100)ring(line,X+u,Y+u,W-2*u,H-2*u,u);
+   else{box(mixC(face,W3,.7),X+2*u,Y+u,W-4*u,u);box(mixC(face,line,.3),X+2*u,Y+H-2*u,W-4*u,u)}
+  }else if(kind===6){
+   const prim=fl&1,off=fl&2,face=arr555(col),line=prim?mixC(redLip,ink,.45):mixC(arr555(aux),ink,.3),lip=prim?redLip:mixC(face,line,.45);
+   ctx.globalAlpha=off?.6:1;fill(line,X,Y+2*u,W,H,u);fill(lip,X+u,Y+2*u,W-2*u,H-u,u);fill(face,X,Y,W,H,u);ring(line,X,Y,W,H,u);
+   box(mixC(face,W3,prim?.35:.7),X+2*u,Y+u,W-4*u,u);ctx.globalAlpha=1;
+   const fg=prim?W3:mixC(arr555(aux),face,off?.55:0),chev=(cx,dir)=>{for(let j=-3;j<=3;j++){const a=Math.abs(j);box(fg,R(cx)+(dir<0?a:-a-1)*u,R(Y+H/2-u/2)+j*u,2*u,u)}};
+   if(fl&4)chev(X+7*sx,-1);if(fl&8){chev(X+4.5*sx,-1);chev(X+W-4.5*sx,1)}
+  }else if(kind===3){
+   const t=cstr(tp),H=R(12*sy),face=arr555(col),v=Math.max(1,R(k*.8));
+   box(face,X+u,Y,W-2*u,H);box(face,X,Y+u,W,H-2*u);box(mixC(face,W3,.3),X+u,Y,W-2*u,u);box(mixC(face,K3,.22),X+u,Y+H-u,W-2*u,u);
+   const [q,m]=word(t,v,W-3*u);ctx.fillStyle='#fff';ctx.fillText(t,R(X+(W-m)/2+q/2),R(Y+(H+7*q)/2));
+  }else if(kind===0||kind===1){
+   let t=cstr(tp).replace(/\x9b/g,'\u203a');if(!t.trim())continue;if(t==='>')t='\u203a';else if(t==='<')t='\u2039';
+   const head=kind===1,[q,m]=word(t,para.get(lims[i][1])||(head?R(k*1.35):k),Math.max(6*sx,lims[i][0]));
+   let Q=x*sx;if(fl&1)Q-=m-q;else if(fl&4)Q-=m/2;
+   ctx.fillStyle=c555(col);ctx.fillText(t,R(Q),R((y+(head?12:8))*sy));
+  }
+ }
+ ctx.restore();
+}
 function drawCozyUI(){
  if(!ex||!ex.uiCount)return;const n=ex.uiCount();if(!n)return;
+ if(document.documentElement.classList.contains('px')&&(!document.fonts||document.fonts.check('10px "Avelune Pixel"')))return drawPixelUI(n);
  if(!cozyFont)cozyFont=(getComputedStyle(document.documentElement).getPropertyValue('--czSerif')||'').trim()||'Georgia, "Iowan Old Style", "Palatino Linotype", serif';
  const sx=canvas.width/416,sy=canvas.height/192,dv=new DataView(mem.buffer,ex.uiList(),n*20),px=img&&img.data;
  const sample=(x,y)=>{x=Math.max(0,Math.min(415,x|0));y=Math.max(0,Math.min(191,y|0));const o=(y*416+x)*4;return px?`rgb(${px[o]},${px[o+1]},${px[o+2]})`:'#000'};
@@ -383,7 +467,7 @@ function updateBattle(){
  for(const el of m.children)el.classList.toggle('sel',+el.dataset.i===b.cursor);
  $('bBack').classList.toggle('off',!b.canBack);placeBattleBack();
 }
-if(document.fonts)document.fonts.load('10px "Avelune Pixel"').then(()=>{battleKey='';battleMenuKey=''}).catch(()=>{});   // ready before the first battle is measured
+if(document.fonts)document.fonts.load('10px "Avelune Pixel"').then(()=>{battleKey='';battleMenuKey='';layout();placeCozy()}).catch(()=>{});   // ready before the first battle is measured
 addEventListener('resize',()=>{battleKey=''});   // rows are fitted again at the new size
 // Touch-menu battles: the options sit bottom right and a Back button waits just to their left.
 // A crowded row (two types and a status, a long name) steps down to smaller letters until it fits.
@@ -906,7 +990,7 @@ settings:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3
 (function(){
  const ring=$('ring'),arc=$('ringArc'),tab=$('edgeTab');
  RING.forEach(([k,label,i])=>{const d=document.createElement('div');d.className='rit';d.dataset.k=k;
-  d.innerHTML=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${RICON[k]}</svg>${label}`;
+  d.innerHTML=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${RICON[k]}</svg>${pxI(k)}${label}`;
   d.addEventListener('click',e=>{e.stopPropagation();haptic();ringClose();if(i===-2){giftsOpen();return}if(i<0){openMenu();return}if(ex&&ex.kitGo)ex.kitGo(i);hudKey=''});ring.appendChild(d)});
  window.ringOpen=()=>{if(!lastHud||lastHud.view!==1)return;unlockAudio();
   const cs=getComputedStyle(document.documentElement),px=v=>parseFloat(cs.getPropertyValue(v))||0;
@@ -914,8 +998,10 @@ settings:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3
   const cy=document.body.classList.contains('portrait')?parseFloat(cs.getPropertyValue('--tabY'))||H/2:(st+H-sb)/2;
   const K=Math.max(.1,(prefs.uiWorld||100)/100),room=Math.min(cy-st-8,H-sb-cy-8)-31*K,R=Math.max(96*Math.min(1,K),Math.min(170*K,room/Math.sin(72*Math.PI/180)));
   const n=RING.length;Object.assign(arc.style,{width:(R*2+92*K)+'px',height:(R*2+92*K)+'px',top:cy+'px',right:sr+'px'});
-  [...ring.querySelectorAll('.rit')].forEach((d,j)=>{const a=(-72+j*144/(n-1))*Math.PI/180;d.style.left=(W-sr-Math.cos(a)*R)+'px';d.style.top=(cy+Math.sin(a)*R)+'px';d.style.transitionDelay=(j*22)+'ms';const z=Math.max(46,Math.min(62,(2*R*Math.sin(72/(n-1)*Math.PI/180)-5)/K));d.style.width=d.style.height=z+'px';d.style.margin=(-z/2)+'px 0 0 '+(-z/2)+'px';d.style.fontSize=z<54?'9px':''});
+  [...ring.querySelectorAll('.rit')].forEach((d,j)=>{const a=(-72+j*144/(n-1))*Math.PI/180;d.style.left=(W-sr-Math.cos(a)*R)+'px';d.style.top=(cy+Math.sin(a)*R)+'px';d.style.transitionDelay=(j*22)+'ms';const z=Math.max(46,Math.min(62,(2*R*Math.sin(72/(n-1)*Math.PI/180)-5)/K));const zz=document.documentElement.classList.contains('px')?z*K:z;d.style.width=d.style.height=zz+'px';d.style.margin=(-zz/2)+'px 0 0 '+(-zz/2)+'px';d.style.fontSize=z<54?'9px':''});
   document.body.classList.add('ringOpen');ring.setAttribute('aria-hidden','false');
+  // A long label widens its button to the left, where there is room.
+  if(document.documentElement.classList.contains('px'))for(const d of ring.querySelectorAll('.rit')){const o=d.scrollWidth-d.clientWidth;if(o>2){const z=parseFloat(d.style.width),e=o*2+4;d.style.width=z+e+'px';d.style.marginLeft=(-z/2-e)+'px'}}
   requestAnimationFrame(()=>{arc.classList.add('on');ring.querySelectorAll('.rit').forEach(d=>d.classList.add('on'))});haptic()};
  window.ringClose=()=>{document.body.classList.remove('ringOpen');arc.classList.remove('on');ring.querySelectorAll('.rit').forEach(d=>d.classList.remove('on'));ring.setAttribute('aria-hidden','true')};
  // Hold the tab and drag onto an option; let go on it to pick it, anywhere else to hide the ring.
@@ -953,7 +1039,7 @@ function syncCustomPickers(){const box=document.getElementById('customSw');if(!b
 document.querySelectorAll('#themeSw button').forEach(b=>b.addEventListener('click',e=>{e.preventDefault();prefs.uiTheme=b.dataset.t;savePrefs();syncTheme()}));syncTheme();
 // Title menu drawn by the page in the cozy style; the game keeps the scenery behind it.
 const TICON={play:'<path d="M8 5v14l11-7z"/>',spark:'<path d="M12 3v6M12 15v6M3 12h6M15 12h6"/>',gear:RICON.settings,book:'<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/>'};
-const tsvg=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${TICON[k]}</svg>`;
+const tsvg=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${TICON[k]}</svg>${pxI({gear:'settings'}[k]||k)}`;
 let titleKey2='',titleSet=false;
 function updateTitle(h){
  if(!ex.titleState)return;if(!titleSet){titleSet=true;ex.setTitleHtml(1);if(ex.setKitHtml)ex.setKitHtml(1);syncTheme()}
@@ -972,7 +1058,7 @@ function updateTitle(h){
 const KITEMS=[['Partner reserve','team'],['Wild Atlas','atlas'],['Travel routes','map'],['Rest and heal','camp'],['Field handbook','book'],['Traveler wardrobe','wardrobe'],['Settings','settings'],['Item satchel','bag'],['Quests and bounties','quests'],['Shade Album','album'],['Save and quit','save']];
 const KICON=Object.assign({},RICON,{album:'<path d="M12 3c4 5 6 7.6 6 11a6 6 0 0 1-12 0c0-3.4 2-6 6-11z"/><path d="M12 20V8"/>',atlas:TICON.book,book:'<path d="M4 5c3-1 6-1 8 1 2-2 5-2 8-1v14c-3-1-6-1-8 1-2-2-5-2-8-1z"/><path d="M12 6v14"/>',save:'<path d="M5 3h11l3 3v15H5z"/><path d="M8 3v5h7V3M8 21v-7h8v7"/>'});
 let kitKey='';
-(function(){const g=$('kGrid');KITEMS.forEach(([t,ic],i)=>{const b=document.createElement('button');b.dataset.i=i;b.innerHTML=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${KICON[ic]}</svg>${t}`;
+(function(){const g=$('kGrid');KITEMS.forEach(([t,ic],i)=>{const b=document.createElement('button');b.dataset.i=i;b.innerHTML=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${KICON[ic]}</svg>${pxI(ic)}${t}`;
  b.addEventListener('click',e=>{e.stopPropagation();unlockAudio();haptic();ex.kitPick(i);kitKey='';hudKey=''});g.appendChild(b)});
  $('kClose').addEventListener('click',e=>{e.stopPropagation();ex.kitPick(-1);kitKey=''})})();
 function updateKit(h){
