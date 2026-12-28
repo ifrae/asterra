@@ -1,7 +1,7 @@
 {
 'use strict';
 const BIT={A:1,B:2,SELECT:4,START:8,RIGHT:16,LEFT:32,UP:64,DOWN:128,R:256,L:512};
-const SAVE_TIME='asterra.saveTime.v1',CLOUD_SYNCED='asterra.cloudSynced.v1',SAVE_KEY='asterra.save.v1',PREF_KEY='asterra.prefs.v1',SAVE_BYTES=14112;
+const SAVE_TIME='asterra.saveTime.v1',CLOUD_SYNCED='asterra.cloudSynced.v1',SAVE_KEY='asterra.save.v1',PREF_KEY='asterra.prefs.v1',SAVE_BYTES=15000;
 const $=id=>document.getElementById(id);
 const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v);return true}catch(e){return false}}};
 let prefs={volume:100,fps:0,opacity:70,haptic:true,hideTouch:false,touchMenus:true,uiWorld:100,uiBattle:100,arrowSize:100};
@@ -864,10 +864,12 @@ async function saveQuitFlow(ok){
  try{window.close()}catch(e){}
 }
 $('quitResume').addEventListener('click',()=>{$('quitBox').classList.remove('open');songKey='';last=performance.now()});
+// What the other page scripts (gifts.js) may use of the running game.
+window.avGame={get ex(){return ex},ints:(p,n)=>new Int32Array(mem.buffer,p,n),str:cstr,toast,haptic};
 boot();
 // ---------- cozy field UI: edge ring, quick flask, strip, dialogue portraits ----------
-const RING=[['team','Team',0],['bag','Bag',7],['map','Map',2],['quests','Quests',8],['album','Shades',9],['camp','Camp',3],['wardrobe','Wardrobe',5],['settings','Settings',-1]];
-const RICON={album:'<path d="M12 3c4 5 6 7.6 6 11a6 6 0 0 1-12 0c0-3.4 2-6 6-11z"/><path d="M12 20V8"/>',team:'<circle cx="9" cy="9" r="3.2"/><circle cx="16.5" cy="10" r="2.6"/><path d="M3.5 19c.6-3.4 3-5 5.5-5s4.9 1.6 5.5 5M14 14.4c2.6-.6 5.6.6 6.5 4.6"/>',
+const RING=[['team','Team',0],['bag','Bag',7],['map','Map',2],['quests','Quests',8],['album','Shades',9],['gifts','Gifts',-2],['camp','Camp',3],['wardrobe','Wardrobe',5],['settings','Settings',-1]];
+const RICON={gifts:'<path d="M4 9h16v4H4zM5.5 13v7h13v-7M12 9v11"/><path d="M12 9c-6 0-6-6-3-6 2 0 3 3 3 6zM12 9c6 0 6-6 3-6-2 0-3 3-3 6z"/>',album:'<path d="M12 3c4 5 6 7.6 6 11a6 6 0 0 1-12 0c0-3.4 2-6 6-11z"/><path d="M12 20V8"/>',team:'<circle cx="9" cy="9" r="3.2"/><circle cx="16.5" cy="10" r="2.6"/><path d="M3.5 19c.6-3.4 3-5 5.5-5s4.9 1.6 5.5 5M14 14.4c2.6-.6 5.6.6 6.5 4.6"/>',
 bag:'<path d="M5 9h14l-1 11H6z"/><path d="M9 9V6a3 3 0 0 1 6 0v3M9 13h6"/>',map:'<path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/>',
 quests:'<path d="M6 3h10l3 3v15H6z"/><path d="M12 8v5M12 16.5v.5"/>',camp:'<path d="M12 4 3 20h18z"/><path d="M12 11l-3 9M12 11l3 9"/>',
 wardrobe:'<path d="M8 3 3 6l2 5 3-1v11h8V10l3 1 2-5-5-3c0 2-1.8 3-4 3s-4-1-4-3z"/>',
@@ -876,7 +878,7 @@ settings:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3
  const ring=$('ring'),arc=$('ringArc'),tab=$('edgeTab');
  RING.forEach(([k,label,i])=>{const d=document.createElement('div');d.className='rit';d.dataset.k=k;
   d.innerHTML=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${RICON[k]}</svg>${label}`;
-  d.addEventListener('click',e=>{e.stopPropagation();haptic();ringClose();if(i<0){openMenu();return}if(ex&&ex.kitGo)ex.kitGo(i);hudKey=''});ring.appendChild(d)});
+  d.addEventListener('click',e=>{e.stopPropagation();haptic();ringClose();if(i===-2){giftsOpen();return}if(i<0){openMenu();return}if(ex&&ex.kitGo)ex.kitGo(i);hudKey=''});ring.appendChild(d)});
  window.ringOpen=()=>{if(!lastHud||lastHud.view!==1)return;unlockAudio();
   const cs=getComputedStyle(document.documentElement),px=v=>parseFloat(cs.getPropertyValue(v))||0;
   const W=innerWidth,H=innerHeight,st=px('--st'),sb=px('--sb'),sr=px('--sr');
