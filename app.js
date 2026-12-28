@@ -124,7 +124,7 @@ function pxSet(k){
  const card=v('--czCard'),card2=v('--czCard2'),line=v('--czLine'),ink=v('--czInk'),main=v('--czCoral'),mainLip=v('--czRedLip'),lip=v('--czLip'),gem=v('--czGold'),
   key=[k,card,card2,line,ink,main,mainLip,lip,gem].join();
  let r=pxDone.get(key);if(r)return r;
- const edge=mixC(line,ink,.5),up={line:edge,hi:mixC(card,W,.75),face:card,lo:card2,lip},gold=[242,193,78];
+ const edge=mixC(line,ink,.5),up={line:edge,hi:mixC(card,W,.75),face:card,lo:card2,lip},gold=[242,193,78],goldFace=[247,226,164],goldLip=[190,136,40],goldInk=[122,84,24];
  r={'--pxCard':pxSlab(k,up,2),'--pxBtn':pxSlab(k,up,3),
   '--pxSel':pxSlab(k,{line:mixC(mainLip,ink,.45),hi:mixC(main,W,.35),face:main,lo:mixC(main,mainLip,.45),lip:mainLip},3),
   '--pxDisc':pxDisc(k,up),'--pxDiscOn':pxDisc(k,{line:mixC(mainLip,ink,.45),hi:mixC(main,W,.35),face:main,lo:mixC(main,mainLip,.45),lip:mainLip}),
@@ -133,6 +133,12 @@ function pxSet(k){
   '--pxCheck':pxImage(10,8,k,(x,y)=>['........XX','.......XXX','......XXX.','XX...XXX..','XXX.XXX...','.XXXXX....','..XXX.....','...X......'][y][x]==='X'?W:null),
   '--pxTurn':pxSlab(k,{...up,line:mixC(gold,ink,.3),hi:gold,lo:gold},2),
   '--pxAim':pxSlab(k,{line:mixC(gold,ink,.3),hi:gold,face:mixC(card,gold,.3),lo:gold,lip:gold},2),
+  '--pxNext':pxSlab(k,{...up,line:mixC(v('--czLeaf'),ink,.25),hi:v('--czLeaf'),lo:v('--czLeaf')},2),
+  '--pxPanel':pxSlab(k,{...up,face:v('--czBg1'),lo:mixC(v('--czBg1'),line,.5)},2),
+  '--pxGold':pxSlab(k,{line:goldInk,hi:[255,244,206],face:goldFace,lo:gold,lip:goldLip},2),
+  '--pxGoldNext':pxSlab(k,{line:mixC(v('--czLeaf'),ink,.25),hi:v('--czLeaf'),face:goldFace,lo:v('--czLeaf'),lip:goldLip},2),
+  '--pxGoldOn':pxSlab(k,{line:mixC(mainLip,ink,.3),hi:main,face:goldFace,lo:main,lip:mainLip},2),
+  '--pxGoldBtn':pxSlab(k,{line:goldInk,hi:goldFace,face:[239,195,85],lo:[218,166,60],lip:goldLip},3),
   '--pxGem':pxImage(8,8,k,(x,y)=>{const c=(y===0||y===7)?1:0;if(x<c||x>7-c)return null;if(!x||!y||x===7||y===7)return mixC(mainLip,ink,.45);
    if(y===6)return mixC(gem,mainLip,.8);if((x===2||x===3)&&y===2||x===2&&y===3)return mixC(gem,W,.65);return y===1||x===1?mixC(gem,W,.25):gem})};
  if(pxDone.size>12)pxDone.clear();pxDone.set(key,r);return r}
@@ -635,7 +641,7 @@ function refreshTouch(){
 }
 // Touch menus: on menu screens the buttons hide; a tap picks what is under the finger and a
 // swipe moves the selection. The Back pill stands in for B.
-const MENU_MODES=new Set([0,1,2,4,5,6,7,8,9,10,11,12,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28]);
+const MENU_MODES=new Set([0,1,2,4,5,6,7,8,9,10,11,12,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29]);
 function touchMenuOn(){return !!(prefs.touchMenus&&running&&lastHud&&(MENU_MODES.has(lastHud.mode)||(lastHud.mode===3&&lastHud.view===0)))}
 const gest=new Map();
 // Menus scroll like lists: drag a finger up to go down the list (one row per row-height dragged),
@@ -979,7 +985,7 @@ async function saveQuitFlow(ok){
 }
 $('quitResume').addEventListener('click',()=>{$('quitBox').classList.remove('open');songKey='';last=performance.now()});
 // What the other page scripts (gifts.js) may use of the running game.
-window.avGame={get ex(){return ex},ints:(p,n)=>new Int32Array(mem.buffer,p,n),str:cstr,toast,haptic};
+window.avGame={get ex(){return ex},ints:(p,n)=>new Int32Array(mem.buffer,p,n),str:cstr,toast,haptic,icon:pxIcon};
 boot();
 // ---------- cozy field UI: edge ring, quick flask, strip, dialogue portraits ----------
 const RING=[['team','Team',0],['bag','Bag',7],['map','Map',2],['quests','Quests',8],['album','Shades',9],['gifts','Gifts',-2],['camp','Camp',3],['wardrobe','Wardrobe',5],['settings','Settings',-1]];

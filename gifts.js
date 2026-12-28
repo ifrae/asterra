@@ -29,10 +29,25 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 #hud #giftBtn.on{display:grid}
 #giftBtn .gIcon{width:24px;height:24px;background-size:240px 24px;background-position:-24px 0}
 #giftBtn em{position:absolute;right:-7px;top:-7px;min-width:18px;height:18px;border-radius:4px;background:var(--czCoral,#e3403e);color:#fff;font-style:normal;font-size:11px!important;line-height:18px;text-align:center;border:1.5px solid #fbf6e8;box-sizing:border-box}
+/* Pixel themes: the kit's slabs in place of the rounded borders */
+html.px #gifts .gp{border:calc(2*var(--u)) solid transparent;border-radius:0;background:none;box-shadow:none;image-rendering:pixelated;border-image:var(--pxPanel) var(--pxS) var(--pxS) calc(var(--pxS)*1.5) fill/calc(4*var(--u)) calc(4*var(--u)) calc(6*var(--u))/0 0 calc(2*var(--u)) stretch;padding:calc(5*var(--u)) calc(7*var(--u)) calc(6*var(--u))}
+html.px #gClose{border:calc(2*var(--u)) solid transparent;border-radius:0;background:none;box-shadow:none;image-rendering:pixelated;border-image:var(--pxSel) var(--pxS) var(--pxS) calc(var(--pxS)*1.75) fill/calc(4*var(--u)) calc(4*var(--u)) calc(7*var(--u))/0 0 calc(3*var(--u)) stretch;display:grid;place-items:center;margin-bottom:calc(3*var(--u))}
+html.px #gClose .pxi{display:block;width:calc(9*var(--u));height:calc(9*var(--u))}html.px #gClose{font-size:0!important}
+html.px #gGrid{gap:calc(4*var(--u)) calc(3*var(--u))}
+html.px #gGrid button{border:calc(2*var(--u)) solid transparent;border-radius:0;background:none;box-shadow:none;image-rendering:pixelated;border-image:var(--pxCard) var(--pxS) var(--pxS) calc(var(--pxS)*1.5) fill/calc(4*var(--u)) calc(4*var(--u)) calc(6*var(--u))/0 0 calc(2*var(--u)) stretch;color:var(--czInk)}
+html.px #gGrid button.next{border-image-source:var(--pxNext)}html.px #gGrid button.ready{border-image-source:var(--pxLead)}
+html.px #gGrid button.gold{border-image-source:var(--pxGold);color:#4a3513}
+html.px #gGrid button.gold.next{border-image-source:var(--pxGoldNext)}html.px #gGrid button.gold.ready{border-image-source:var(--pxGoldOn)}
+html.px #gGrid b{border-radius:0;padding:calc(1*var(--u)) calc(5*var(--u))}
+html.px #gGrid button.ready b{box-shadow:calc(-1*var(--u)) 0 var(--czCoral),var(--u) 0 var(--czCoral);margin:0 var(--u)}
+html.px #gBar{box-sizing:border-box;height:calc(8*var(--u));border-radius:0;border:var(--u) solid var(--czInk);background:var(--czLine)}
+html.px #gBar i{box-shadow:inset 0 var(--u) rgba(255,255,255,.4),inset 0 calc(-1*var(--u)) rgba(80,40,0,.25)}
+html.px #hud #giftBtn{width:calc(27*var(--u));height:calc(27*var(--u));border:calc(2*var(--u)) solid transparent;border-radius:0;background:none;box-shadow:none;image-rendering:pixelated;border-image:var(--pxGoldBtn) var(--pxS) var(--pxS) calc(var(--pxS)*1.75) fill/calc(4*var(--u)) calc(4*var(--u)) calc(7*var(--u))/0 0 calc(3*var(--u)) stretch}
+html.px #giftBtn em{border-radius:0;border:0;min-width:0;padding:0 calc(3*var(--u));height:auto;line-height:1.1;right:calc(-3*var(--u));top:calc(-3*var(--u))}
 @media (max-width:480px){#gGrid{grid-template-columns:repeat(2,1fr)}#gGrid button{min-height:92px}}
 @media (max-height:370px){#gifts .gp{padding:6px 10px}#gGrid{gap:5px}#gGrid button{min-height:84px;padding:3px}.gIcon{width:36px;height:36px;background-size:360px 36px;background-position:calc(var(--k,1)*-36px) 0}#gFoot{margin-top:6px}#gGot{margin-top:2px}}
 </style>`);
-document.body.insertAdjacentHTML('beforeend','<div id="gifts" role="dialog" aria-label="Gifts"><div class="gp"><div class="gh"><h2>Gifts</h2><span>Starts over each day</span><button id="gClose" aria-label="Close">X</button></div><div id="gGrid"></div><div id="gGot" aria-live="polite"></div><div id="gFoot"><span id="gGoal"></span><div id="gBar"><i></i></div></div></div></div>');
+document.body.insertAdjacentHTML('beforeend',`<div id="gifts" role="dialog" aria-label="Gifts"><div class="gp"><div class="gh"><h2>Gifts</h2><span>Starts over each day</span><button id="gClose" aria-label="Close">X${G.icon(['XX.....XX','XXX...XXX','.XXX.XXX.','..XXXXX..','...XXX...','..XXXXX..','.XXX.XXX.','XXX...XXX','XX.....XX'])}</button></div><div id="gGrid"></div><div id="gGot" aria-live="polite"></div><div id="gFoot"><span id="gGoal"></span><div id="gBar"><i></i></div></div></div></div>`);
 const box=document.getElementById('gifts'),grid=document.getElementById('gGrid'),got=document.getElementById('gGot');
 const btn=document.createElement('button');btn.id='giftBtn';btn.setAttribute('aria-label','Open gifts');btn.innerHTML='<i class="gIcon"></i><em></em>';document.getElementById('dock').appendChild(btn);
 let key='',ready=0;
