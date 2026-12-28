@@ -155,6 +155,21 @@ function sharpArt(art,w){
  if(!e||e.k!==k){const c=document.createElement('canvas');c.width=c.height=art.width*k;const x=c.getContext('2d');x.imageSmoothingEnabled=false;x.drawImage(art,0,0,c.width,c.height);e={k,c}}
  sharpArts.set(art,e);while(sharpArts.size>8)sharpArts.delete(sharpArts.keys().next().value);return e.c;
 }
+// Cards (cards.png: one 48x64 picture per kind). Enlarged to whole pixels once, then turned and scaled.
+const cardSheet=new Image();cardSheet.onload=()=>{if(ex)ex.redraw()};cardSheet.src='cards.png';
+const cardCv=[];
+function cardPic(k,glow){
+ if(!cardSheet.complete||!cardSheet.naturalWidth)return null;const key=k*32+glow;let c=cardCv[key];
+ if(!c){const z=6;c=cardCv[key]=document.createElement('canvas');c.width=48*z;c.height=64*z;const x=c.getContext('2d');x.imageSmoothingEnabled=false;x.drawImage(cardSheet,k*48,0,48,64,0,0,48*z,64*z);
+  if(glow){x.globalCompositeOperation='source-atop';x.fillStyle=glow>16?'rgba(150,140,125,.72)':`rgba(255,255,255,${glow/16})`;x.fillRect(0,0,c.width,c.height)}}
+ return c;
+}
+function drawCard(k,cx,cy,h,spin,turn,glow){
+ const art=cardPic(k,glow>16?17:glow&~1);if(!art)return;const w=h*.75,c=Math.cos(spin*Math.PI/16);
+ ctx.save();ctx.translate(cx,cy);ctx.rotate(turn*Math.PI/128);ctx.scale(Math.max(.06,Math.abs(c)),1);if(glow>16)ctx.globalAlpha=.6;
+ ctx.imageSmoothingQuality='high';ctx.drawImage(art,-w/2,-h/2,w,h);ctx.restore();
+}
+const cardChip=k=>`<i class="cardpic" style="background-position:${k*100/15}% 0"></i>`;
 const smallO=document.createElement('canvas');smallO.width=416;smallO.height=192;const soctx=smallO.getContext('2d');
 const bigO=document.createElement('canvas');const boctx=bigO.getContext('2d');
 let overImg=null;
@@ -167,6 +182,7 @@ function paint(){
  const tv=ex.tint?ex.tint():0,tr=tv&1023,tg=(tv>>10)&1023,tb=(tv>>20)&1023,dim=tv&&!(tr===256&&tg===256&&tb===256)?`brightness(${((tr+tg+tb)/768).toFixed(2)})${tr>tb+40?' sepia(0.35)':''}${tb>tr+40?' hue-rotate(12deg) saturate(0.8)':''}`:'';
  for(let i=0;i<n;i++){const o=i*20,id=dv.getInt16(o,true),x=dv.getInt16(o+2,true),y=dv.getInt16(o+4,true),size=dv.getInt16(o+6,true),
   mirror=dv.getUint8(o+8),shiny=dv.getUint8(o+9),tint=dv.getUint8(o+10),cl=dv.getInt16(o+12,true),cr=dv.getInt16(o+14,true),ct=dv.getInt16(o+16,true),cb=dv.getInt16(o+18,true);
+  if(id>=2000){drawCard(id-2000,x*sx,y*sy,size*sy,mirror,shiny,tint);continue}
   let art=id>=1000?dollArt(id-1000):artFor(id,shiny,tint);if(!art)continue;if(id<1000)art=sharpArt(art,size*sx);const hgt=id>=1000?size*1.6:size;
   ctx.save();if(dim)ctx.filter=dim;if(id>=1000&&size*sx>=57)ctx.imageSmoothingEnabled=false;ctx.beginPath();ctx.rect(Math.max(0,cl)*sx,Math.max(0,ct)*sy,(Math.min(416,cr)-Math.max(0,cl))*sx,(Math.min(192,cb)-Math.max(0,ct))*sy);ctx.clip();
   if(mirror){ctx.translate((x+size)*sx,y*sy);ctx.scale(-1,1);ctx.drawImage(art,0,0,size*sx,hgt*sy)}
@@ -356,11 +372,13 @@ function updateBattle(){
    if(b.menu===1){cls+=' mv';extra=`<span class="stripe" style="background:${TCOL[o.type]||'#888'}"></span>`;
     if(o.mul){cls+=' hasmul';extra+=o.mul<0?'<span class="mul mu">?</span>':`<span class="mul m${o.mul}">${MULS[o.mul]}</span>`}
     if(o.cost)sub+=`<span class="cost">${'<i></i>'.repeat(o.cost)}</span>`;if(o.useMax)extra+=`<span class="uses${o.use?o.use*4<=o.useMax?' low':'':' out'}">${o.use}/${o.useMax}</span>`;if(o.id){cls+=' canboost';extra+='<span class="boost">⇡</span>'}}
+   if(b.menu===2&&o.id){cls+=' mon crd';extra=cardChip(o.id-1);o={...o,label:o.label.replace(/ Card$/,'')}}
    if(b.menu===4&&o.id){cls+=' mon';extra=iconImg(ex.speciesOf(o.id),ex.lookOf(o.id));
     if(o.mul>0)sub+=` <i style="display:inline-block;width:28px;height:4px;border-radius:2px;background:rgba(255,255,255,.18);vertical-align:middle;overflow:hidden"><b style="display:block;height:100%;width:${Math.round(100*o.cost/o.mul)}%;background:${hpCol(o.cost/o.mul)}"></b></i>`}
    const tl=b.menu===4&&o.id?tbar(o.id):'';
    return `<div class="${cls}" data-i="${i}">${extra}<span class="on1">${esc(o.label||'—')}${tl}</span>${sub?`<span class="sub">${sub}</span>`:''}</div>`}).join('');
  }
+ if(b.menu===2)fitCards(m);
  for(const el of m.children)el.classList.toggle('sel',+el.dataset.i===b.cursor);
  $('bBack').classList.toggle('off',!b.canBack);placeBattleBack();
 }
@@ -368,6 +386,11 @@ if(document.fonts)document.fonts.load('10px "Avelune Pixel"').then(()=>{battleKe
 addEventListener('resize',()=>{battleKey=''});   // rows are fitted again at the new size
 // Touch-menu battles: the options sit bottom right and a Back button waits just to their left.
 // A crowded row (two types and a status, a long name) steps down to smaller letters until it fits.
+// Card names keep clear of the card pictures: all of them step down together, in whole pixels.
+function fitCards(m){if(!document.documentElement.classList.contains('px'))return;const D=window.devicePixelRatio||1,k0=Math.round(parseFloat(getComputedStyle($('battle')).getPropertyValue('--u'))*D);
+ const wide=()=>[...m.querySelectorAll('.crd')].some(o=>{const t=o.querySelector('.on1'),p=o.querySelector('.cardpic');if(!t||!p)return false;const r=document.createRange();r.selectNodeContents(t);return r.getBoundingClientRect().right>p.getBoundingClientRect().left});
+ m.classList.remove('smallnames','tinypics');for(let k=k0-1;k>=1&&k*10/D>=9&&wide();k--){m.style.setProperty('--crdF',k*10/D+'px');m.classList.add('smallnames')}
+ if(wide()){m.classList.remove('smallnames');m.classList.add('tinypics')}}
 function fitRows(){const D=window.devicePixelRatio||1,cs=getComputedStyle($('battle')),k0=Math.round(parseFloat(cs.getPropertyValue('--u'))*D);
  for(const r of document.querySelectorAll('#bYou .bhead,#bYou .bmeta,#bFoe .bhead,#bFoe .bmeta')){
   const full=()=>{const kids=[...r.children].filter(e=>e.id!=='fLook'&&e.offsetWidth),w=e=>Math.max(e.offsetWidth,e.scrollWidth),st=getComputedStyle(r);
@@ -622,7 +645,8 @@ const SFXS={ // [start s, frequency, length s, loudness, wave, glide to]
  8:[[0,740,.1,.12,'sine'],[.07,988,.1,.12,'sine'],[.14,1319,.12,.12,'sine'],[.21,1760,.4,.13,'sine']],
  9:[[0,1568,.12,.11,'sine'],[.06,2093,.12,.11,'sine'],[.12,2637,.14,.11,'sine'],[.2,3136,.5,.12,'sine'],[.2,1568,.5,.07,'sine']],
  10:[[0,988,.06,.12,'square'],[.06,1319,.22,.1,'square']],11:[[0,659,.07,.13,'triangle'],[.07,880,.07,.13,'triangle'],[.14,1175,.18,.14,'triangle']],
- 12:[[0,440,.12,.12,'sine',660],[.1,660,.2,.12,'sine',990]],13:[[0,330,.2,.18,'triangle',165],[.18,165,.35,.16,'triangle',82]]};
+ 12:[[0,440,.12,.12,'sine',660],[.1,660,.2,.12,'sine',990]],13:[[0,330,.2,.18,'triangle',165],[.18,165,.35,.16,'triangle',82]],
+ 14:[[0,0,.16,.1,'noise'],[0,300,.2,.05,'triangle',760]],15:[[0,880,.07,.1,'triangle',1320],[.05,1320,.22,.11,'sine',1760],[0,0,.09,.12,'noise']]};
 let noiseBuf=null;
 function playSfx(bits){
  if(!actx||actx.state!=='running'||prefs.sfx===false||!master)return;
