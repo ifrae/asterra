@@ -10,6 +10,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Avelune">
+<link rel="preload" as="image" href="loading.webp">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
@@ -539,16 +540,32 @@ html.px[data-theme].cozy .sheet :is(textarea,select,input:not([type=checkbox]):n
 html.px[data-theme].cozy .themes button{border-radius:0;font-size:calc(10*var(--u2));border:var(--u) solid rgba(0,0,0,.35);box-shadow:inset 0 var(--u) 0 rgba(255,255,255,.3),inset 0 calc(-1*var(--u)) 0 rgba(0,0,0,.2)}html.px[data-theme].cozy .themes button.on{outline:calc(2*var(--u)) solid var(--czInk);outline-offset:var(--u)}
 </style>
 <link rel="stylesheet" href="menus.css">
+<style>
+/* The painted loading screen (loading.js). .plain = its picture could not load, so the simple loader shows. */
+#loader:not(.plain){background:#202751!important}
+#loadScene{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);opacity:0;transition:opacity .35s}
+#loader.scene #loadScene{opacity:1}body:has(#loader:not(.plain)) #hFrame{display:none!important}#loader.plain #loadScene{display:none}
+#loader:not(.plain)>svg,#loader:not(.plain)>h1,#loader:not(.plain)>.sub,#loader:not(.plain)>#bar{display:none!important}
+#loader:not(.plain)>#loadText{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%)}
+#loader.failed:not(.plain)>#loadText{display:block!important;width:min(420px,86%);height:auto;clip-path:none;padding:14px 18px;background:#202751;border:3px solid #fff0cd;color:#fff0cd!important;z-index:2}
+#loader#loader#loader:not(.plain)>#tapStart{position:absolute;inset:0;width:100%;height:100%;padding:0!important;border:0!important;border-image:none!important;border-radius:0!important;background:none!important;box-shadow:none!important;opacity:0}
+#loader#loader#loader.ready:not(.plain)>#tapStart{opacity:1}
+#loader:not(.plain)>#tapStart span{position:absolute;left:var(--tx);top:var(--ty);transform:translate(-50%,-50%);white-space:nowrap;font:400 var(--tf)/1 "Avelune Pixel",ui-monospace,monospace;color:#fff0cd;text-shadow:0 2px 0 #1a163e;animation:tapBlink 1.4s steps(1) infinite}
+#loader:not(.plain)>#tapStart:focus-visible{outline:3px solid #fff0cd;outline-offset:-6px}
+@keyframes tapBlink{75%{opacity:.45}}
+@media (prefers-reduced-motion:reduce){#loadScene{transition:none}#loader:not(.plain)>#tapStart span{animation:none}}
+</style>
 </head>
 <body class="landscape">
 <div id="hFrame"><i></i><i></i><i></i><i></i></div>
 <div id="loader">
+ <canvas id="loadScene" aria-hidden="true"></canvas>
  <svg class="lleaf" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13C3 7 7 3 13 3c0 6-4 10-10 10z" fill="currentColor"/><path d="M3 13 10 6" stroke="var(--czCard)" stroke-width="1.2"/></svg>
  <h1>Avelune</h1>
  <div class="sub">Where the Sky Sleeps</div>
  <div id="bar"><i></i></div>
  <div id="loadText">Loading the habitats</div>
- <button class="ui main" id="tapStart">Tap to play</button>
+ <button class="ui main" id="tapStart"><span>Tap to play</span></button>
 </div>
 <div id="app">
  <canvas id="amb" width="52" height="24" aria-hidden="true"></canvas>
@@ -657,6 +674,7 @@ html.px[data-theme].cozy .themes button{border-radius:0;font-size:calc(10*var(--
  </div>
 </div>
 <div id="toast"></div>
+<script src="loading.js" onerror="document.getElementById('loader').classList.add('plain')"></script>
 <script src="fx.js"></script>
 <script src="menus.js"></script>
 <script src="app.js"></script>

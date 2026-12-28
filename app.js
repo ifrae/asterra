@@ -776,7 +776,8 @@ async function fetchBytes(url,onProgress){
  for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;onProgress(got,total)}
  const out=new Uint8Array(got);let o=0;for(const p of parts){out.set(p,o);o+=p.length}return out;
 }
-function setLoad(t,f){$('loadText').textContent=t;if(f!=null)$('bar').firstElementChild.style.width=Math.round(f*100)+'%'}
+let loadFailed=false;
+function setLoad(t,f){if(loadFailed&&f)return;if(f&&window.avLoading)avLoading.progress(f);$('loadText').textContent=t;if(f!=null)$('bar').firstElementChild.style.width=Math.round(f*100)+'%'}
 async function boot(){
  layout();
  // The new Terra roster starts a fresh adventure; keep the old-roster save on this device, just in case.
@@ -794,11 +795,11 @@ async function boot(){
   if(saved)try{new Uint8Array(mem.buffer,ex.saveData(),SAVE_BYTES).set(unb64(saved).subarray(0,SAVE_BYTES))}catch(e){}
   keys16=new Uint16Array(mem.buffer,ex.keys(),1);keys16[0]=0x3ff;
   ex.init();GM.start();paint();loadArt();updateHud();updateBattle();
-  setLoad('',1);const t=$('tapStart');t.style.display='block';$('loadText').style.display='none';$('bar').style.display='none';
-  const go=()=>{unlockAudio();const l=$('loader');l.style.opacity=0;setTimeout(()=>l.remove(),420);running=true;last=performance.now();requestAnimationFrame(loop)};
+  setLoad('',1);const t=$('tapStart');t.style.display='block';if(window.avLoading)avLoading.ready();$('loadText').style.display='none';$('bar').style.display='none';
+  const go=()=>{unlockAudio();if(window.avLoading)avLoading.leave();const l=$('loader');l.style.opacity=0;setTimeout(()=>l.remove(),420);running=true;last=performance.now();requestAnimationFrame(loop)};
   t.addEventListener('click',go,{once:true});
   addEventListener('keydown',function k(e){if(e.code==='Enter'||e.code==='Space'){removeEventListener('keydown',k);if(!running)go()}});
- }catch(e){console.error(e);setLoad('The game could not start here: '+(e.message||e)+'. Try reloading, or a newer browser.',0)}
+ }catch(e){console.error(e);loadFailed=true;if(window.avLoading)avLoading.fail();setLoad('The game could not start here: '+(e.message||e)+'. Try reloading, or a newer browser.',0)}
 }
 let last=0,acc=0;const FRAME=1000/59.83;
 const amb=$('amb'),actxA=amb.getContext('2d');let ambN=0;
