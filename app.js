@@ -25,12 +25,13 @@ const PRESETS={hearth:{},
  ember:{page:'#f2e3d3',card:'#fbf3ea',line:'#dcc0a6',ink:'#45281f',primary:'#c4502a',second:'#e0a040',bar:'#6b3426',frame:'#45281f',gem:'#f2b43c'}};
 function customColours(){const t=prefs.uiTheme||'hearth',base=PRESETS[t]||PRESETS[prefs.uiBase]||{},over=t==='custom'?(prefs.uiCustom||{}):{},c={};
  for(const [k,,d] of CUSTOM_ROLES)c[k]=hx(over[k]||base[k]||d);return c}
+let pxReady=false;
 const paletted=t=>t==='custom'||t in PRESETS;
 function applyCustomVars(){const st=document.documentElement.style,names=['--czCard','--czCard2','--czLine','--czInk','--czSoft','--czGreen','--czSage','--czLeaf','--czCoral','--czBg1','--czBg2','--czTeal','--czFrame','--czGold','--czLip','--czRedLip','--czGreenLip'];
  if(!paletted(prefs.uiTheme||'hearth')){names.forEach(n=>st.removeProperty(n));return}
  const c=customColours(),blk=[0,0,0];
  const v={'--czCard':c.card,'--czCard2':mixC(c.card,c.page,.6),'--czLine':c.line,'--czInk':c.ink,'--czSoft':mixC(c.ink,c.card,.42),'--czGreen':c.primary,'--czSage':mixC(c.second,[255,255,255],.25),'--czLeaf':c.second,'--czCoral':c.primary,'--czBg1':c.page,'--czBg2':mixC(c.page,blk,.08),'--czTeal':c.bar,'--czFrame':c.frame,'--czGold':c.gem,'--czLip':mixC(c.line,blk,.06),'--czRedLip':mixC(c.primary,blk,.28),'--czGreenLip':mixC(c.second,blk,.28)};
- for(const n in v)st.setProperty(n,toHex(v[n]))}
+ for(const n in v)st.setProperty(n,toHex(v[n]));if(pxReady)pixelSkin()}
 // The game's own menus take 13 colours: paper, faint, ink, leaf, moss, gold, red, bar, on-bar text, edge, trough, bar line, line.
 function sendCustomPalette(){if(typeof ex==='undefined'||!ex||!ex.setCozyPal)return;const c=customColours(),blk=[0,0,0],wht=[255,255,255];
  const onBar=lumC(c.bar)>.6?mixC(c.ink,blk,.2):mixC(c.card,wht,.5);
@@ -94,11 +95,55 @@ function layout(){
  // Separate size sliders for the open-world widgets and the battle panels.
  for(const [id,pct] of [['hud',prefs.uiWorld],['battle',prefs.uiBattle]]){const q=$(id).style,k2=pct/100,f=Math.max(Math.ceil(9*dpr/10),Math.round(fpx*k2));
   q.setProperty('--hs',Math.max(hs*k2,portrait?0:f*10/dpr/15));q.setProperty('--fs',f*10/dpr+'px');q.setProperty('--fs2',Math.max(f+1,Math.round(20*dpr/10*k2))*10/dpr+'px');}
+ pixelSkin(fpx/dpr,Math.max(Math.ceil(9*dpr/10),Math.round(fpx*prefs.uiBattle/100))/dpr);
  $('uiWorldVal').textContent=prefs.uiWorld+'%';document.documentElement.style.setProperty('--uiK',prefs.uiWorld/100);$('uiBattleVal').textContent=prefs.uiBattle+'%';
  r.setProperty('--alpha',prefs.opacity/100);$('opacityVal').textContent=prefs.opacity+'%';
  document.body.classList.toggle('keyboard',prefs.hideTouch);
  paint();
 }
+// ---------- pixel art UI ----------
+// Panels, buttons and frame gems are small pictures painted here, one art pixel at a time, in the
+// colours of the chosen theme. Each is cut in nine so it stretches to any size: only the straight
+// edges stretch, the corners never do. An art pixel (--u) is always a whole number of screen pixels.
+let pxSizes=null;const pxDone=new Map();
+const pxHex=v=>{const n=parseInt(v.trim().slice(1),16);return [n>>16&255,n>>8&255,n&255]};
+const pxCut=[2,1];                       // how far each row steps in at a corner
+const pxIn=(x,y,w,h)=>{const c=pxCut[Math.min(y,h-1-y)]||0;return y>=0&&y<h&&x>=c&&x<w-c};
+function pxImage(w,h,k,at){const c=document.createElement('canvas');c.width=w*k;c.height=h*k;const x=c.getContext('2d');
+ for(let j=0;j<h;j++)for(let i=0;i<w;i++){const q=at(i,j);if(q){x.fillStyle=`rgb(${q[0]},${q[1]},${q[2]})`;x.fillRect(i*k,j*k,k,k)}}
+ return `url(${c.toDataURL()})`}
+// A slab: outline, light upper edge, face, shaded lower edge, and a solid lip of `lip` rows underneath.
+function pxSlab(k,o,lip){const n=11;return pxImage(n,n+lip,k,(x,y)=>{
+ if(pxIn(x,y,n,n)){
+  if(!pxIn(x-1,y,n,n)||!pxIn(x+1,y,n,n)||!pxIn(x,y-1,n,n)||!pxIn(x,y+1,n,n))return o.line;
+  if(!pxIn(x,y-2,n,n))return o.hi;if(!pxIn(x,y+2,n,n))return o.lo;return o.face}
+ for(let d=1;d<=lip;d++)if(pxIn(x,y-d,n,n))return pxIn(x,y+1-lip,n,n)&&pxIn(x-1,y-d,n,n)&&pxIn(x+1,y-d,n,n)?o.lip:o.line;
+ return null})}
+function pxSet(k){
+ const cs=getComputedStyle(document.documentElement),v=n=>pxHex(cs.getPropertyValue(n)),W=[255,255,255];
+ const card=v('--czCard'),card2=v('--czCard2'),line=v('--czLine'),ink=v('--czInk'),main=v('--czCoral'),mainLip=v('--czRedLip'),lip=v('--czLip'),gem=v('--czGold'),
+  key=[k,card,card2,line,ink,main,mainLip,lip,gem].join();
+ let r=pxDone.get(key);if(r)return r;
+ const edge=mixC(line,ink,.5),up={line:edge,hi:mixC(card,W,.75),face:card,lo:card2,lip},gold=[242,193,78];
+ r={'--pxCard':pxSlab(k,up,2),'--pxBtn':pxSlab(k,up,3),
+  '--pxSel':pxSlab(k,{line:mixC(mainLip,ink,.45),hi:mixC(main,W,.35),face:main,lo:mixC(main,mainLip,.45),lip:mainLip},3),
+  '--pxTurn':pxSlab(k,{...up,line:mixC(gold,ink,.3),hi:gold,lo:gold},2),
+  '--pxAim':pxSlab(k,{line:mixC(gold,ink,.3),hi:gold,face:mixC(card,gold,.3),lo:gold,lip:gold},2),
+  '--pxGem':pxImage(8,8,k,(x,y)=>{const c=(y===0||y===7)?1:0;if(x<c||x>7-c)return null;if(!x||!y||x===7||y===7)return mixC(mainLip,ink,.45);
+   if(y===6)return mixC(gem,mainLip,.8);if((x===2||x===3)&&y===2||x===2&&y===3)return mixC(gem,W,.65);return y===1||x===1?mixC(gem,W,.25):gem})};
+ if(pxDone.size>12)pxDone.clear();pxDone.set(key,r);return r}
+// world and battle: the size in CSS pixels of one art pixel for the frame and for the battle widgets.
+function pixelSkin(world,battle){
+ if(world)pxSizes=[world,battle];if(!pxSizes)return;const D=window.devicePixelRatio||1,on=prefs.uiTheme!=='classic';document.documentElement.classList.toggle('px',on);
+ for(const [el,want] of [[document.documentElement,pxSizes[0]],[$('battle'),pxSizes[1]]]){const k=Math.max(1,Math.round(want*D));
+  el.style.setProperty('--u',k/D+'px');el.style.setProperty('--u2',Math.max(1,Math.ceil(k*.7))/D+'px');   // --u2: the smaller letters
+  if(on){const r=pxSet(k);for(const n in r)el.style.setProperty(n,r[n]);for(const [n,q] of [['--pxS',4*k]])el.style.setProperty(n,q)}}}
+// Icons drawn from rows of pixels.
+const pxIcon=rows=>{let d='';rows.forEach((r,y)=>{for(let x=0;x<r.length;x++)if(r[x]==='X'){const s=x;while(r[x]==='X')x++;d+=`M${s} ${y}h${x-s}v1h${s-x}z`}});
+ return `<svg class="pxi" viewBox="0 0 ${rows[0].length} ${rows.length}" shape-rendering="crispEdges" fill="currentColor" style="width:calc(${rows[0].length}*var(--u,1.5px));height:calc(${rows.length}*var(--u,1.5px))" aria-hidden="true"><path d="${d}"/></svg>`};
+pxReady=true;
+$('bBack').insertAdjacentHTML('beforeend',pxIcon(['.....XX','....XXX','...XXXX','..XXXX.','.XXXX..','XXXX...','XXX....','XXXX...','.XXXX..','..XXXX.','...XXXX','....XXX','.....XX']));
+$('menuBtn').insertAdjacentHTML('beforeend',pxIcon(['XXXXXXXXXX','XXXXXXXXXX','..........','XXXXXXXXXX','XXXXXXXXXX','..........','XXXXXXXXXX','XXXXXXXXXX']));
 // Sharp scaling: nearest-neighbour to a whole multiple, then a smooth fit to the screen.
 // Pixel art Terra (every size but the 384px paintings) keep square, even pixels when enlarged:
 // first to a whole multiple with hard edges, then smoothly down to the exact size.
@@ -271,9 +316,9 @@ function updateTheme(){
 }
 // Pixel gender marks drawn on the same grid as the game font.
 const SEX={1:['.XXX.','X...X','X...X','X...X','.XXX.','..X..','XXXXX','..X..','..X..'],2:['....XXX','.....XX','....X.X','.XXX...','X...X..','X...X..','X...X..','.XXX...']};
-function sexIcon(g){const m=SEX[g];if(!m)return '';const c=g===1?'#e0609a':'#3b82d6',s=14/m.length;let r='';
+function sexIcon(g){const m=SEX[g];if(!m)return '';const c=g===1?'#e0609a':'#3b82d6';let r='';
  m.forEach((row,y)=>{for(let x=0;x<row.length;x++)if(row[x]==='X')r+=`<rect x="${x}" y="${y}" width="1" height="1"/>`});
- return `<svg width="${m[0].length*s}" height="${m.length*s}" viewBox="0 0 ${m[0].length} ${m.length}" shape-rendering="crispEdges" fill="${c}">${r}</svg>`}
+ return `<svg style="width:calc(${m[0].length}*var(--u,1.5px));height:calc(${m.length}*var(--u,1.5px))" viewBox="0 0 ${m[0].length} ${m.length}" shape-rendering="crispEdges" fill="${c}">${r}</svg>`}
 const ST=[null,['BURN','#e0662f'],['PSN','#9a4fc4'],['CHILL','#4fb2d8'],['JOLT','#d9b021'],['DAZE','#8c7a6a']];
 function stChip(s){const c=ST[s];return c?`<span class="stchip" style="background:${c[1]}">${c[0]}</span>`:''}
 // Double battles: four compact cards (yours on the left, theirs on the right). In the aiming
@@ -299,6 +344,7 @@ function updateBattle(){
  $('fTeam').innerHTML=b.foeCount>1?Array.from({length:b.foeCount},(_,i)=>`<i class="${i>=b.foeIndex?'on':''}"></i>`).join(''):'';
  const nx=$('fNext');nx.textContent=b.phase===3?'Trained foe':b.phase===1?'Next: HEAVY hit':b.phase===2?'Next: resting':'Next: quick hit';if(innerHeight<480)nx.textContent=nx.textContent.replace('Next: ','');nx.className='next'+(b.phase===1?' heavy':'');
  }
+ if(document.documentElement.classList.contains('px'))fitRows();
  if($('bLog').textContent!==b.log){$('bLog').textContent=b.log;requestAnimationFrame(placeBattleBack)}
  const m=$('bMenu'),grid=b.menu===1||b.menu===3||b.menu===4||b.menu===7||b.menu===8?'g2':'g3';m.classList.remove('g2','g3');m.classList.add(grid);
  m.classList.toggle('armed',!!b.boost);const mk=JSON.stringify([b.menu,b.opts,b.canBack]);
@@ -318,15 +364,29 @@ function updateBattle(){
  for(const el of m.children)el.classList.toggle('sel',+el.dataset.i===b.cursor);
  $('bBack').classList.toggle('off',!b.canBack);placeBattleBack();
 }
+if(document.fonts)document.fonts.load('10px "Avelune Pixel"').then(()=>{battleKey='';battleMenuKey=''}).catch(()=>{});   // ready before the first battle is measured
+addEventListener('resize',()=>{battleKey=''});   // rows are fitted again at the new size
 // Touch-menu battles: the options sit bottom right and a Back button waits just to their left.
+// A crowded row (two types and a status, a long name) steps down to smaller letters until it fits.
+function fitRows(){const D=window.devicePixelRatio||1,cs=getComputedStyle($('battle')),k0=Math.round(parseFloat(cs.getPropertyValue('--u'))*D);
+ for(const r of document.querySelectorAll('#bYou .bhead,#bYou .bmeta,#bFoe .bhead,#bFoe .bmeta')){
+  const full=()=>{const kids=[...r.children].filter(e=>e.id!=='fLook'&&e.offsetWidth),w=e=>Math.max(e.offsetWidth,e.scrollWidth),st=getComputedStyle(r);
+   return st.flexWrap==='wrap'?kids.some(e=>w(e)>r.clientWidth):kids.reduce((n,e)=>n+w(e),0)+(kids.length-1)*(parseFloat(st.columnGap)||0)>r.clientWidth+.5};
+  r.classList.remove('tight');for(let k=k0-1;k>=Math.round(D)&&full();k--){r.style.setProperty('--ut',k/D+'px');r.classList.add('tight')}}}
+const logFit=lg=>{const D=window.devicePixelRatio||1,k0=Math.round(parseFloat(getComputedStyle($('battle')).getPropertyValue('--u'))*D);   // smaller letters in whole pixel steps
+ for(let k=k0-1;k>=Math.max(1,k0*.55)&&lg.scrollHeight>lg.clientHeight+1;k--)lg.style.fontSize=k*10/D+'px'};
 function placeBattleBack(){const bb=$('bBack'),r=$('bMenu').getBoundingClientRect(),lg=$('bLog');
- if(!document.body.classList.contains('landscape')){lg.style.cssText=''}
+ if(!document.body.classList.contains('landscape')){lg.style.cssText='';
+  // Short upright screens: the cards slide down over the sky rather than off the top.
+  const top=(parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--st'))||0)+8;for(const c of document.querySelectorAll('.bcard,.dcol')){c.style.marginBottom='';const t=c.getBoundingClientRect();if(t.height&&t.top<top)c.style.marginBottom=Math.floor(t.top-top)+'px'}
+  if(document.documentElement.classList.contains('px'))logFit(lg)}
  else{// Landscape: the open sky between the two HP panels, under the menu button, so no Terra is covered.
   const a=$('bYou').getBoundingClientRect(),c=$('bFoe').getBoundingClientRect(),gap=c.left-a.right-20;
   if(a.width&&gap>=150){Object.assign(lg.style,{position:'fixed',left:Math.round(a.right+10)+'px',width:Math.round(gap)+'px',boxSizing:'border-box',top:Math.round(a.top)+'px',bottom:'auto',
     height:Math.round(Math.max(a.height,c.height))+'px',minHeight:'0',transform:'none',display:'flex',alignItems:'center',justifyContent:'center',overflow:'hidden',fontSize:''});
    // Long lines shrink until they fit the box.
-   for(let k=1;k>.6&&lg.scrollHeight>lg.clientHeight+1;k-=.08)lg.style.fontSize=k.toFixed(2)+'em';}
+   if(document.documentElement.classList.contains('px'))logFit(lg);
+   else for(let k=1;k>.6&&lg.scrollHeight>lg.clientHeight+1;k-=.08)lg.style.fontSize=k.toFixed(2)+'em';}
   else if(r.width)Object.assign(lg.style,{position:'fixed',left:Math.round(r.left)+'px',width:Math.round(r.width)+'px',boxSizing:'border-box',top:'auto',bottom:Math.round(innerHeight-r.top+6)+'px',transform:'none',fontSize:'',height:'',display:'',minHeight:''});}
  if(!r.width)return;
  // Upright phones: a full-width Back bar under the options.

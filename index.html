@@ -418,6 +418,63 @@ html.cozy #bYou .btag{background:var(--czGreen)!important}html.cozy #bFoe .btag{
 html.cozy #bFoe{border-right:1.5px solid var(--czLine)!important}
 html.cozy .bhp{border-radius:999px!important;overflow:hidden}
 html.cozy #bMenu .opt.sel,html.cozy #bMenu .opt:active{background:var(--czGreen)!important;color:var(--czCard)!important}
+
+/* ===== Pixel art battle: the same widgets and colours, on a pixel grid. --u is one art pixel; the
+   slabs (--pxCard, --pxBtn, --pxSel...) are painted by pixelSkin in app.js. The Classic theme keeps its own look. ===== */
+@font-face{font-family:"Avelune Pixel";src:url(ui-pixel.woff2) format("woff2");font-display:block}
+.pxi{display:none}
+html.px.cozy #battle{font-family:"Avelune Pixel",ui-monospace,monospace!important;-webkit-font-smoothing:none;font-size:calc(10*var(--u));line-height:1.2;word-spacing:0}
+html.px[data-theme].cozy .bcard,html.px[data-theme].cozy #bLog,html.px[data-theme].cozy #bMenu .opt,html.px[data-theme].cozy #bBack,html.px[data-theme].cozy .dcard{background:none!important;border:calc(2*var(--u)) solid transparent!important;border-radius:0!important;box-shadow:none!important;outline:0;
+ border-image:var(--pxCard) var(--pxS) var(--pxS) calc(var(--pxS)*1.5) fill/calc(4*var(--u)) calc(4*var(--u)) calc(6*var(--u))/0 0 calc(2*var(--u)) stretch!important;image-rendering:pixelated}
+html.px[data-theme].cozy #bMenu .opt,html.px[data-theme].cozy #bBack{border-image:var(--pxBtn) var(--pxS) var(--pxS) calc(var(--pxS)*1.75) fill/calc(4*var(--u)) calc(4*var(--u)) calc(7*var(--u))/0 0 calc(3*var(--u)) stretch!important}
+html.px[data-theme].cozy #bMenu .opt.sel,html.px[data-theme].cozy #bMenu .opt:active{border-image-source:var(--pxSel)!important;color:#fff!important}
+html.px[data-theme].cozy .dcard.turn{border-image-source:var(--pxTurn)!important}html.px[data-theme].cozy .dcard.aim{border-image-source:var(--pxAim)!important}
+html.px.cozy .bcard{padding:calc(2*var(--u)) calc(5*var(--u)) calc(3*var(--u))}
+html.px.cozy .bhead{align-items:center;gap:calc(3*var(--u))}
+html.px.cozy .bmeta{gap:calc(3*var(--u));min-height:calc(12*var(--u))}
+html.px.cozy .bl{gap:calc(3*var(--u))}html.px.cozy .btypes{gap:calc(2*var(--u))}html.px.cozy #battle .btypes{font-size:0!important}
+html.px.cozy .bcard .bname,html.px.cozy #bMenu .opt b{font-weight:400!important}
+/* badges: notched corners, a light upper edge and a shaded lower one */
+html.px.cozy #battle .tchip,html.px.cozy #battle .btag,html.px.cozy #battle .stchip,html.px.cozy #battle .lchip,html.px.cozy #battle .cchip,html.px.cozy #battle .mul:not(.mu){font-size:calc(10*var(--u))!important;line-height:calc(10*var(--u))!important;padding:calc(2*var(--u)) calc(3*var(--u)) var(--u) calc(4*var(--u))!important;border:0;border-radius:0!important;
+ box-shadow:inset 0 var(--u) 0 rgba(255,255,255,.28),inset 0 calc(-1*var(--u)) 0 rgba(0,0,0,.22)!important;
+ clip-path:polygon(0 var(--u),var(--u) var(--u),var(--u) 0,calc(100% - var(--u)) 0,calc(100% - var(--u)) var(--u),100% var(--u),100% calc(100% - var(--u)),calc(100% - var(--u)) calc(100% - var(--u)),calc(100% - var(--u)) 100%,var(--u) 100%,var(--u) calc(100% - var(--u)),0 calc(100% - var(--u)))}
+/* bars: a dark notched frame, and a fill with a light and a dark edge */
+html.px.cozy #battle .bhp{height:calc(7*var(--u));margin:calc(2*var(--u)) 0;border:var(--u) solid color-mix(in srgb,var(--czInk) 80%,var(--czLine));border-radius:0!important;background:color-mix(in srgb,var(--czInk) 45%,var(--czLine));box-shadow:none;
+ clip-path:polygon(0 var(--u),var(--u) var(--u),var(--u) 0,calc(100% - var(--u)) 0,calc(100% - var(--u)) var(--u),100% var(--u),100% calc(100% - var(--u)),calc(100% - var(--u)) calc(100% - var(--u)),calc(100% - var(--u)) 100%,var(--u) 100%,var(--u) calc(100% - var(--u)),0 calc(100% - var(--u)))}
+html.px.cozy #battle .bhp b{border-radius:0;box-shadow:inset 0 var(--u) 0 rgba(255,255,255,.42),inset 0 calc(-1*var(--u)) 0 rgba(0,0,0,.2)}
+html.px.cozy #battle .bxp{height:calc(3*var(--u));margin-top:calc(2*var(--u));border-radius:0;background:color-mix(in srgb,var(--czInk) 45%,var(--czLine));box-shadow:none}html.px.cozy #battle .bxp b{border-radius:0;box-shadow:inset 0 var(--u) 0 rgba(255,255,255,.35)}
+html.px.cozy #battle .pips{gap:var(--u)}html.px.cozy #battle .pips i{width:calc(5*var(--u));height:calc(5*var(--u));border-radius:0;box-shadow:inset 0 0 0 var(--u) rgba(0,0,0,.16);background:var(--czLip)}
+html.px.cozy #battle .pips i.on{background:#f3c95c;box-shadow:inset var(--u) var(--u) 0 #ffe9a6,inset calc(-1*var(--u)) calc(-1*var(--u)) 0 #b9862a}html.px.cozy #battle #bFoe .pips i.on{background:#f08a7c;box-shadow:inset var(--u) var(--u) 0 #ffc4ba,inset calc(-1*var(--u)) calc(-1*var(--u)) 0 #b0483c}
+/* buttons */
+html.px.cozy #battle #bMenu{gap:calc(4*var(--u)) calc(2*var(--u))}
+html.px.cozy #battle .opt{padding:var(--u) calc(4*var(--u))!important}
+html.px.cozy #battle .opt .on1,html.px.cozy #battle .opt .sub{line-height:calc(11*var(--u))!important;font-weight:400!important}
+html.px.cozy #battle .opt.mv .sub{font-size:calc(10*var(--u2))!important;line-height:calc(10*var(--u2))!important}
+html.px.cozy #battle .opt .stripe{width:calc(2*var(--u));left:var(--u);top:0;bottom:0}
+html.px.cozy #battle .opt.mv{border-left-width:calc(2*var(--u))!important;padding-left:calc(6*var(--u))!important}
+html.px.cozy #battle .opt .cost i{width:calc(4*var(--u2));height:calc(4*var(--u2));border-radius:0;box-shadow:inset calc(-1*var(--u2)) calc(-1*var(--u2)) 0 #b9862a}
+html.px.cozy #battle .opt .uses{font-size:calc(10*var(--u2))!important;line-height:1;top:var(--u);right:calc(2*var(--u))}
+html.px.cozy #battle .opt.mv .mul{top:auto;bottom:0;right:var(--u);transform:none}html.px.cozy #battle .mul.mu{border:0;padding:0 var(--u);font-size:calc(10*var(--u))!important;line-height:1;color:inherit;opacity:.6}
+html.px.cozy #battle .opt.mv .mul:not(.mu){font-size:calc(10*var(--u2))!important;line-height:calc(9*var(--u2))!important;padding:var(--u2) calc(2*var(--u2)) var(--u2) calc(3*var(--u2))!important}
+/* a crowded row (two types and a status) uses the smaller letters on its badges */
+html.px.cozy #battle .tight{gap:calc(2*var(--u))}html.px.cozy #battle .tight .bl{gap:calc(2*var(--u))}html.px.cozy #battle .bhead.tight .btag,html.px.cozy #battle .tight .next,html.px.cozy #battle .bhead.tight .bname,html.px.cozy #battle .bhead.tight .blv,html.px.cozy #battle .tight #yHp{font-size:calc(10*var(--ut))!important}html.px.cozy #battle .tight .tchip,html.px.cozy #battle .tight .stchip{font-size:calc(10*var(--ut))!important;line-height:calc(10*var(--ut))!important;padding-left:calc(2*var(--u))!important;padding-right:var(--u)!important}
+html.px.cozy #battle .opt.off{opacity:.6}html.px.cozy #battle .opt:active .sub{color:#fff}
+html.px.cozy #battle .opt .boost{left:auto;right:calc(34*var(--u2));transform:none;font-family:inherit;font-size:calc(10*var(--u))!important}
+html.px.cozy #battle .cancelling::before,html.px.cozy #battle .opt.boosting::before{font-size:calc(10*var(--u))!important;font-weight:400;border-radius:0;padding:var(--u) calc(4*var(--u))}
+html.px.cozy #battle .opt .sub>i{height:calc(3*var(--u))!important;width:calc(20*var(--u))!important;border-radius:0!important;background:color-mix(in srgb,var(--czInk) 45%,var(--czLine))!important}
+html.px.cozy #battle .tbar{gap:var(--u);text-decoration:none}html.px.cozy #battle .tbar s{font-size:calc(10*var(--u2))!important;line-height:calc(10*var(--u2))!important;padding:0 calc(2*var(--u2)) 0 calc(3*var(--u2))}
+html.px #bBack>svg:not(.pxi),html.px body.battle #menuBtn>svg:not(.pxi){display:none}html.px #bBack>.pxi,html.px body.battle #menuBtn>.pxi{display:block;flex:none}
+html.px body.battle #menuBtn>.pxi{color:var(--czInk)}
+html.px body.battle #menuBtn{border:0;border-radius:0;background:none;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;border:calc(2*var(--u)) solid transparent;border-image:var(--pxBtn) var(--pxS) var(--pxS) calc(var(--pxS)*1.75) fill/calc(4*var(--u)) calc(4*var(--u)) calc(7*var(--u))/0 0 calc(3*var(--u)) stretch}
+/* upright: a message box of fixed height with room for three lines, and the buttons clear of it */
+html.px.cozy body.portrait #battle #bLog{height:calc(45*var(--u));min-height:0;padding:calc(2*var(--u)) calc(4*var(--u));overflow:hidden;font-size:calc(10*var(--u))}
+html.px.cozy body.portrait #battle #bLog:not(:empty){display:flex;align-items:center;justify-content:center}
+html.px.cozy body.portrait #battle #bMenu{top:calc(var(--gb) + 12px + 52*var(--u))}
+@media (max-height:760px){html.px body.portrait.battle #menuBtn{top:auto;bottom:calc(var(--sb) + 14px)}}
+/* the frame around the screen */
+html.px[data-theme=hearth] body.battle #hFrame{border:calc(2*var(--u)) solid var(--czFrame);box-shadow:inset 0 0 0 var(--u) color-mix(in srgb,var(--czFrame) 70%,#ffdca0)}
+html.px body.battle #hFrame i{width:calc(8*var(--u));height:calc(8*var(--u));border:0;border-radius:0;box-shadow:none;background:var(--pxGem) 0 0/100% 100% no-repeat;image-rendering:pixelated}
+html.px body.battle #hFrame i:nth-child(1),html.px body.battle #hFrame i:nth-child(3){left:0}html.px body.battle #hFrame i:nth-child(2),html.px body.battle #hFrame i:nth-child(4){right:0}html.px body.battle #hFrame i:nth-child(1),html.px body.battle #hFrame i:nth-child(2){top:0}html.px body.battle #hFrame i:nth-child(3),html.px body.battle #hFrame i:nth-child(4){bottom:0}
 </style>
 </head>
 <body class="landscape">
