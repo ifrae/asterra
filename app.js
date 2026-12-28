@@ -31,7 +31,7 @@ function applyCustomVars(){const st=document.documentElement.style,names=['--czC
  if(!paletted(prefs.uiTheme||'hearth')){names.forEach(n=>st.removeProperty(n));return}
  const c=customColours(),blk=[0,0,0];
  const v={'--czCard':c.card,'--czCard2':mixC(c.card,c.page,.6),'--czLine':c.line,'--czInk':c.ink,'--czSoft':mixC(c.ink,c.card,.42),'--czGreen':c.primary,'--czSage':mixC(c.second,[255,255,255],.25),'--czLeaf':c.second,'--czCoral':c.primary,'--czBg1':c.page,'--czBg2':mixC(c.page,blk,.08),'--czTeal':c.bar,'--czFrame':c.frame,'--czGold':c.gem,'--czLip':mixC(c.line,blk,.06),'--czRedLip':mixC(c.primary,blk,.28),'--czGreenLip':mixC(c.second,blk,.28)};
- for(const n in v)st.setProperty(n,toHex(v[n]));if(pxReady)pixelSkin()}
+ for(const n in v)st.setProperty(n,toHex(v[n]));if(pxReady)pixelSkin();if(window.GM&&GM.open())GM.refresh()}
 // The game's own menus take 13 colours: paper, faint, ink, leaf, moss, gold, red, bar, on-bar text, edge, trough, bar line, line.
 function sendCustomPalette(){if(typeof ex==='undefined'||!ex||!ex.setCozyPal)return;const c=customColours(),blk=[0,0,0],wht=[255,255,255];
  const onBar=lumC(c.bar)>.6?mixC(c.ink,blk,.2):mixC(c.card,wht,.5);
@@ -174,6 +174,7 @@ const smallO=document.createElement('canvas');smallO.width=416;smallO.height=192
 const bigO=document.createElement('canvas');const boctx=bigO.getContext('2d');
 let overImg=null;
 function paint(){
+ if(window.GM)GM.snap();
  AsterraFX.changed();
  if(!img)return;sctx.putImageData(img,0,0);bctx.drawImage(small,0,0,big.width,big.height);ctx.drawImage(big,0,0,canvas.width,canvas.height);
  if(!ex)return;
@@ -491,7 +492,7 @@ const lookIcons=new Map();
 function iconImg(id,look){
  const n=String(id).padStart(3,'0'),file=`icons/${n}.webp`;let src=file;
  if(look){const key=id+':'+look,got=lookIcons.get(key);if(got)src=got;
-  else if(got===undefined){lookIcons.set(key,null);const im=new Image();im.onload=()=>{try{lookIcons.set(key,lookCanvas(im,look).toDataURL());hudKey='';battleMenuKey='';battleKey='';kitKey=''}catch(e){}};im.src=file}}
+  else if(got===undefined){lookIcons.set(key,null);const im=new Image();im.onload=()=>{try{lookIcons.set(key,lookCanvas(im,look).toDataURL());hudKey='';battleMenuKey='';battleKey='';kitKey='';GM.open()&&GM.refresh()}catch(e){}};im.src=file}}
  return `<img src="${src}" alt="" onerror="this.onerror=null;this.src='art/${n}.webp'">`}
 function inkCss(t){const T=inkTables();if(!T||!t)return '';if(t===12)return 'background:linear-gradient(90deg,#ec5c6e,#f0aa46,#96c850,#46bebe,#5a82e6,#b464dc);color:#fff';
  const q=T.subarray(t*10,t*10+9),l=(q[3]*3+q[4]*6+q[5])/10;return `background:rgb(${q[3]},${q[4]},${q[5]});color:${l>140?'#2c2320':'#fff'}`}
@@ -667,6 +668,10 @@ function pollMailbox(){
 }
 document.addEventListener('visibilitychange',()=>{if(!actx)return;if(document.hidden)actx.suspend().catch(()=>{});else actx.resume().catch(()=>{})});
 
+// ---------- storage, team, bag and shops (menus.js) ----------
+GM.init({get ex(){return ex},get mem(){return mem},canvas,store,key:'asterra.menus.v1',esc,haptic,iconImg,artFor,sharpArt,sexIcon,inkCss,TYPES,TCOL,pxIcon,pxSlab,pxSet,hx,mixC,
+ unlock:()=>unlockAudio(),sfx:b=>playSfx(b),poke:()=>{hudKey='';ex.redraw()},wantArt:id=>wantArt(id,true),
+ cstrLong:p=>{if(!p)return '';const u=new Uint8Array(mem.buffer);let e=p;while(u[e])e++;return new TextDecoder('latin1').decode(u.subarray(p,e))}});
 // ---------- game ----------
 let ex=null,mem=null,keys16=null,running=false;
 const startTime=performance.now();
@@ -704,7 +709,7 @@ async function boot(){
   const saved=store.get(SAVE_KEY);
   if(saved)try{new Uint8Array(mem.buffer,ex.saveData(),SAVE_BYTES).set(unb64(saved).subarray(0,SAVE_BYTES))}catch(e){}
   keys16=new Uint16Array(mem.buffer,ex.keys(),1);keys16[0]=0x3ff;
-  ex.init();paint();loadArt();updateHud();updateBattle();
+  ex.init();GM.start();paint();loadArt();updateHud();updateBattle();
   setLoad('',1);const t=$('tapStart');t.style.display='block';$('loadText').style.display='none';$('bar').style.display='none';
   const go=()=>{unlockAudio();const l=$('loader');l.style.opacity=0;setTimeout(()=>l.remove(),420);running=true;last=performance.now();requestAnimationFrame(loop)};
   t.addEventListener('click',go,{once:true});
@@ -726,10 +731,10 @@ function loop(now){
  // so steps never bunch up (two in one frame, none in the next), which reads as stutter.
  let dt=Math.min(100,now-last);last=now;if(Math.abs(dt-FRAME)<2.5)dt=FRAME;acc+=dt;if(Math.abs(acc-FRAME)<2.5)acc=FRAME;
  let steps=0;framed=false;
- while(acc>=FRAME&&steps<4){pollPads();feedPulse();const held=touchKeys|keyKeys|padKeys,dir=latched&DIRS?latched&DIRS:held&DIRS;keys16[0]=0x3ff&~((held|latched)&~DIRS|dir);latched=0;ex.step();pollMailbox();acc-=FRAME;steps++}
+ while(acc>=FRAME&&steps<4){pollPads();feedPulse();if(GM.open()){GM.keys(touchKeys|keyKeys|padKeys,latched);latched=0;keys16[0]=0x3ff;ex.step();pollMailbox();acc-=FRAME;steps++;continue}const held=touchKeys|keyKeys|padKeys,dir=latched&DIRS?latched&DIRS:held&DIRS;keys16[0]=0x3ff&~((held|latched)&~DIRS|dir);latched=0;ex.step();pollMailbox();acc-=FRAME;steps++}
  if(steps>=4)acc=0;
  if(!framed&&acc>0.5&&ex.render)ex.render(Math.floor(acc/FRAME*256));
- if(framed){paint();ambient();updateTheme();updateHud();updateBattle();checkWants()}
+ if(framed){paint();ambient();updateTheme();updateHud();updateBattle();checkWants();GM.update()}
  AsterraFX.frame(canvas,fxScene());
 }
 
