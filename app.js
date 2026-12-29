@@ -354,7 +354,7 @@ function placeCozy(){
  }else{r.setProperty('--stripT',(st+6)+'px');r.setProperty('--dockB',(sb+30)+'px');r.setProperty('--tabY','33%');}
 }
 function updateHud(){
- const h=readHud();if(!h)return;lastHud=h;updatePortrait(h);updateTitle(h);
+ const h=readHud();if(!h)return;lastHud=h;updateTalk(h);updatePortrait(h);updateTitle(h);
  if(ex.setTouchUI)ex.setTouchUI(prefs.touchMenus?1:0);
  if(ex.setGfx)ex.setGfx(gfxBits());if(ex.setArrowColor)ex.setArrowColor(parseInt((prefs.arrowColor||'#ffd65c').slice(1),16));if(typeof ex!=='undefined'&&ex&&ex.setArrowSize)ex.setArrowSize(prefs.arrowSize||100);
  {const on=touchMenuOn();if(on!==document.body.classList.contains('touchmenu')){document.body.classList.toggle('touchmenu',on);requestAnimationFrame(placeBattleBack)}}
@@ -664,7 +664,7 @@ function gestureEnd(g,x,y,t){
  const c=$('screen').getBoundingClientRect();if(!ex||x<c.left||x>c.right||y<c.top||y>c.bottom)return;
  if(ex.tap(Math.floor((x-c.left)/c.width*416),Math.floor((y-c.top)/c.height*192)))haptic();
 }
-addEventListener('pointerdown',e=>{if(e.button>0||!document.body.classList.contains('touchmenu')||e.target.closest('#menu,#menuBtn,#backBtn,#bBack,#bMenu,#party,#bDbl .pick,#dock,#topStrip,#edgeTab,#ring,#titleUI,#kitUI'))return;
+addEventListener('pointerdown',e=>{if(e.button>0||!document.body.classList.contains('touchmenu')||e.target.closest('#talk,#menu,#menuBtn,#backBtn,#bBack,#bMenu,#party,#bDbl .pick,#dock,#topStrip,#edgeTab,#ring,#titleUI,#kitUI'))return;
  unlockAudio();gest.set(e.pointerId,{x:e.clientX,y:e.clientY,n:0,axis:'',hist:[[e.timeStamp,e.clientY]],slot:lastHud&&lastHud.mode===21?partySlotAt(e.clientX,e.clientY):-1,over:-1,drag:false})},{passive:true});
 addEventListener('pointermove',e=>{const g=gest.get(e.pointerId);if(g)gestureMove(g,e.clientX,e.clientY,e.timeStamp)},{passive:true});
 const pad=$('pad');
@@ -1081,9 +1081,39 @@ function updateKit(h){
 const PORTRAITS=['una','lio','hollis','pell','noor','kes','marrow','corran','cellwright','fenwick','tam','perrin','moss','iven','neri','vale','fen','sela','bram','orrin','juniper','taro','marisol','quill','brisk','wick','halvard','ignatia','sable'],PCOLS=6,PROWS=5;
 const PALIAS={hale:'marrow',councillor:'fenwick',vey:'corran',grey:'cellwright'};
 let porKey='';
+// Upright phones: talk is written here, in large type under the picture, instead of in the small bubble on it.
+let talkOn=false,talkKey='',talkSize=0;
+function updateTalk(h){
+ const el=$('talk');if(!ex.setTalkPanel)return;
+ const want=document.body.classList.contains('portrait')&&prefs.touchMenus&&running&&innerHeight-gameRect.top-gameRect.height>250&&prefs.uiTheme!=='classic';
+ ex.setTalkPanel(want?1:0);
+ const v=new Int32Array(mem.buffer,ex.talkInfo(),10),on=!!(want&&v[0]&&(h.mode===1||h.mode===4||h.mode===10));
+ if(on!==talkOn){talkOn=on;document.body.classList.toggle('talking',on);if(!on)talkKey=''}
+ if(!on)return;
+ const u=new Uint8Array(mem.buffer,v[2],Math.min(400,v[3]));let text='';for(const c of u){if(!c)break;text+=String.fromCharCode(c)}text=text.trimEnd();
+ const name=cstr(v[1]),key=[h.mode,name,text,v[5],v[6],v[7],v[8],innerWidth,innerHeight,gameRect.top].join('|');
+ if(key!==talkKey){talkKey=key;
+  $('talkName').textContent=name;
+  let who=(name.match(/^[A-Za-z]+/)||[''])[0].toLowerCase();who=PALIAS[who]||who;const j=PORTRAITS.indexOf(who),p=$('talkPic');p.hidden=j<0||h.mode===10;
+  if(!p.hidden){const cw=66,ch=92,S=cw*2.05,col=j%PCOLS,row=Math.floor(j/PCOLS);p.style.backgroundSize=`${PCOLS*S}px ${PROWS*S}px,100% 100%`;p.style.backgroundPosition=`${-(col*S+(S-cw)/2)}px ${-(row*S)-0.04*ch}px,0 0`}
+  const a=v[6]===2?[]:v[6]===1?[[cstr(v[7]),'A',1],[cstr(v[8]),'B',0]]:[[v[5]?'Next':'Continue','A',1],[h.mode===1?'Skip':'Close',h.mode===1?'START':'B',0]];
+  $('talkBtns').replaceChildren(...a.map(([t,k,g])=>{const b=document.createElement('button');b.textContent=t;b.dataset.k=k;if(g)b.className='go';return b}));
+  $('talkPick').replaceChildren(...(v[6]===2?[v[7],v[8]]:[]).map((q,i)=>{const b=document.createElement('button');b.textContent=cstr(q);b.dataset.i=i;return b}));
+  if(v[6]===2){const b=document.createElement('button');b.textContent='Confirm';b.dataset.k='A';b.className='go';$('talkBtns').replaceChildren(b)}
+  $('talkSeen').textContent='';$('talkRest').textContent=text;
+  // the largest whole-pixel type that fits under the picture
+  const D=Math.min(3,devicePixelRatio||1),room=innerHeight-gameRect.top-gameRect.height-22-(parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sb'))||0);
+  for(let f=Math.round(2*D);f>=Math.ceil(1.2*D);f--){el.style.setProperty('--tf',f*10/D+'px');if(el.offsetHeight<=room)break}}
+ const n=v[4]>=v[3]?text.length:Math.min(text.length,v[4]);if($('talkSeen').textContent.length!==n){$('talkSeen').textContent=text.slice(0,n);$('talkRest').textContent=text.slice(n)}
+ if(v[6]===2)[...$('talkPick').children].forEach((b,i)=>b.classList.toggle('sel',i===v[9]));
+}
+$('talk').addEventListener('click',e=>{if(!ex||!talkOn)return;unlockAudio();const b=e.target.closest('button');
+ if(b&&b.dataset.i!=null){if(!b.classList.contains('sel'))latched|=+b.dataset.i?BIT.DOWN:BIT.UP;haptic();return}
+ if(b){latched|=BIT[b.dataset.k];haptic();return}
+ if($('talkRest').textContent)latched|=BIT.A});   // a tap on the words finishes the typing
 function updatePortrait(h){
  const el=$('portrait');let key='';
- if(h.mode===4&&ex.dlgInfo&&gameRect){const v=new Int32Array(mem.buffer,ex.dlgInfo(),6);
+ if(h.mode===4&&!talkOn&&ex.dlgInfo&&gameRect){const v=new Int32Array(mem.buffer,ex.dlgInfo(),6);
   let who=(cstr(v[5]).match(/^[A-Za-z]+/)||[''])[0].toLowerCase();who=PALIAS[who]||who;
   if(v[4]&&PORTRAITS.includes(who)){const c=canvas.getBoundingClientRect(),k=c.width/416;
    const x=v[0],y=v[1],w=v[2];key=who+':'+[x,y,w,Math.round(c.left),Math.round(c.top),Math.round(c.width)].join(',');

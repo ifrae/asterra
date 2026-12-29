@@ -300,6 +300,19 @@ body.ringOpen #ringArc.on{transform:translate(50%,-50%) scale(1);opacity:1}
 #ring .rit svg{width:26px;height:26px;color:var(--czGreen)}
 #ring .rit:active{background:#fff8ea;transform:scale(.95)!important}
 body.ringOpen #ring .rit.on{opacity:1;transform:scale(1)}
+#talk{position:fixed;display:none;z-index:9;left:calc(var(--sl) + 10px);right:calc(var(--sr) + 10px);top:calc(var(--gb) + 10px);box-sizing:border-box;color:var(--czInk);font-size:var(--tf,20px);line-height:1.25;touch-action:manipulation;
+ font-family:"Avelune Pixel",ui-monospace,monospace;-webkit-font-smoothing:none;padding:calc(2*var(--u)) calc(6*var(--u)) calc(4*var(--u));border:calc(2*var(--u)) solid transparent;border-image:var(--pxCard) var(--pxS) var(--pxS) calc(var(--pxS)*1.75) fill/calc(4*var(--u)) calc(4*var(--u)) calc(7*var(--u))/0 0 calc(3*var(--u)) stretch}
+body.talking #talk{display:block}
+#talkTop{display:flex;align-items:center;gap:10px;min-height:1.6em}
+#talkPic{flex:none;width:66px;height:92px;background-image:url(portraits.webp),linear-gradient(var(--czPorA,#f4dcae),var(--czPorB,#e9bf86));background-repeat:no-repeat;box-shadow:0 0 0 2px var(--czLine)}
+#talkPic[hidden]{display:none}
+#talkName{font-weight:400;color:var(--czGreen)}
+#talkText{margin:8px 0 12px;overflow-wrap:break-word}
+#talkRest{visibility:hidden}
+#talkBtns{display:flex;gap:10px}
+#talk button{flex:1;min-height:48px;margin:0;font:inherit;color:var(--czInk);background:none;border:calc(2*var(--u)) solid transparent;border-image:var(--pxBtn) var(--pxS) var(--pxS) calc(var(--pxS)*1.75) fill/calc(4*var(--u)) calc(4*var(--u)) calc(7*var(--u))/0 0 calc(3*var(--u)) stretch;cursor:pointer;padding:0 4px 4px}
+#talk button.go{border-image-source:var(--pxGreen)}
+#talk #talkPick button{display:block;width:100%;margin-bottom:8px}#talk #talkPick button.sel{border-image-source:var(--pxSel);color:#fff}
 #portrait{position:fixed;display:none;z-index:6;pointer-events:none;border-radius:10px;border:2px solid var(--czGreen);background:linear-gradient(#f4dcae,#e9bf86);box-shadow:0 3px 10px rgba(40,30,15,.35);overflow:hidden}
 #portrait img{position:absolute;left:50%;top:-4%;width:205%;transform:translateX(-50%)}
 #portrait.on{display:block;animation:porIn .22s ease-out}
@@ -579,6 +592,7 @@ html.px[data-theme].cozy .themes button{border-radius:0;font-size:calc(10*var(--
  <div id="edgeTab" aria-label="Open the field menu" role="button"><svg viewBox="0 0 12 20"><path d="M8 5 4 10l4 5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
  <div id="ring" aria-hidden="true"><div id="ringArc"></div></div>
  <div id="portrait" aria-hidden="true"></div>
+ <div id="talk"><div id="talkTop"><i id="talkPic"></i><b id="talkName"></b></div><p id="talkText"><span id="talkSeen"></span><span id="talkRest"></span></p><div id="talkPick"></div><div id="talkBtns"></div></div>
  <div id="kitUI"><div class="kwrap"><div class="khead"><svg class="tleaf" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13C3 7 7 3 13 3c0 6-4 10-10 10z" fill="currentColor"/></svg><span>Explorer&#39;s Journal</span><b id="kName"></b><button id="kClose">Close</button></div><div class="kbody"><div class="klead"><img id="kArt" alt=""><div id="kLeadName"></div><div id="kStats"></div></div><div class="kgrid" id="kGrid"></div></div></div></div>
  <div id="titleUI"><div class="tcard"><svg class="tleaf" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13C3 7 7 3 13 3c0 6-4 10-10 10z" fill="currentColor"/><path d="M3 13 10 6" stroke="var(--czCard)" stroke-width="1.2"/></svg><h1>Avelune</h1><div class="tsub">Where the Sky Sleeps</div><div id="tBody"></div></div></div>
  <div id="battle">
