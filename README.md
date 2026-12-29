@@ -1,8 +1,6 @@
-# Avelune: Where the Sky Sleeps
+# Browser game
 
-The browser version of Avelune (formerly Asterra), built from the DS game's own C code compiled to WebAssembly.
-
-Play: https://ifrae.github.io/asterra/
+The browser version of a creature-collecting DS game, built from the DS game's own C code compiled to WebAssembly.
 
 - Generation 2: 300 Terra. The 150 new ones live across all ten habitats, spread like the first 150, with the four new rift legends after the story.
 - Battles: your Terra and the rival stand large in the habitat, with a blue YOU card and a red WILD/KEEPER card, and compact option buttons. Beat a species once and its type shows by its name, and each move shows its multiplier (x2, x1.5, x1, x0.5).
