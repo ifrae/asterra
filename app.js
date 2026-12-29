@@ -464,12 +464,13 @@ function updateBattle(){
     if(o.mul){cls+=' hasmul';extra+=o.mul<0?'<span class="mul mu">?</span>':`<span class="mul m${o.mul}">${MULS[o.mul]}</span>`}
     if(o.cost)sub+=`<span class="cost">${'<i></i>'.repeat(o.cost)}</span>`;if(o.useMax)extra+=`<span class="uses${o.use?o.use*4<=o.useMax?' low':'':' out'}">${o.use}/${o.useMax}</span>`;if(o.id){cls+=' canboost';extra+='<span class="boost">⇡</span>'}}
    if(b.menu===2&&o.id){cls+=' mon crd';extra=cardChip(o.id-1);o={...o,label:o.label.replace(/ Card$/,'')}}
+   if(b.menu===3){cls+=' itm';if(o.id)extra=`<span class="uses">x${o.use}</span>`}
    if(b.menu===4&&o.id){cls+=' mon';extra=iconImg(ex.speciesOf(o.id),ex.lookOf(o.id));
     if(o.mul>0)sub+=` <i style="display:inline-block;width:28px;height:4px;border-radius:2px;background:rgba(255,255,255,.18);vertical-align:middle;overflow:hidden"><b style="display:block;height:100%;width:${Math.round(100*o.cost/o.mul)}%;background:${hpCol(o.cost/o.mul)}"></b></i>`}
    const tl=b.menu===4&&o.id?tbar(o.id):'';
    return `<div class="${cls}" data-i="${i}">${extra}<span class="on1">${esc(o.label||'—')}${tl}</span>${sub?`<span class="sub">${sub}</span>`:''}</div>`}).join('');
  }
- if(b.menu===2)fitCards(m);
+ if(b.menu===2)fitCards(m);m.classList.toggle('gitm',b.menu===3);
  for(const el of m.children)el.classList.toggle('sel',+el.dataset.i===b.cursor);
  $('bBack').classList.toggle('off',!b.canBack);placeBattleBack();
 }
